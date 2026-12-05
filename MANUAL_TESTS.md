@@ -1,0 +1,348 @@
+# Manual device tests
+
+These are only the checks that need the real Android device (or an emulator
+with Android services). The project has no instrumentation tests, so this file
+also covers UI wiring that JVM tests cannot reach.
+
+Do **not** duplicate pure logic here. `./gradlew test` covers announcement
+wording, appointment scheduling and mutations, exceptions, JSON parsing and
+migration rules, clock text, geometry, palette contrast, touch policy, TTS
+selection, speech settings, kiosk coordination, boot policy, and the button
+catalog. Add new logic checks there instead.
+
+Record for each run:
+
+- Date:
+- Tester:
+- Device / Android version:
+- Build: `git rev-parse --short HEAD`
+- APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+Install and watch the app log:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb logcat -s WhatsNext
+```
+
+## 1. Offline TTS
+
+### TTS-1 — Normal German speech
+- [ ] Install a German offline voice in Android's text-to-speech settings.
+- [ ] Launch the app and tap the circle.
+- [ ] The full announcement is spoken.
+- [ ] There is a short pause of about 500 ms between sentences.
+- [ ] `adb logcat -s WhatsNext` shows the selected voice with `network=false`.
+- [ ] No `ERROR_NETWORK` or network fallback is logged.
+
+### TTS-2 — Airplane mode
+- [ ] Enable airplane mode; disable Wi-Fi and mobile data.
+- [ ] Tap the circle.
+- [ ] Speech still works with the installed offline voice.
+
+### TTS-3 — Init failure / missing voice
+- [ ] Remove the German offline voice or disable the TTS engine.
+- [ ] Launch and tap immediately, before initialization finishes.
+- [ ] “Einen Moment …” disappears.
+- [ ] The setup dialog appears; the loading text does not remain stuck.
+- [ ] Dismiss it with “Abbrechen”; tap again; the dialog returns.
+- [ ] Install/enable the voice, choose “Erneut prüfen”, and confirm speech.
+- [ ] Repeat with an immediate tap on a cold launch; no stuck state.
+
+### TTS-4 — Init timeout
+This needs a TTS engine that never calls back; it is not always reproducible.
+- [ ] If a hanging engine is available, launch and wait.
+- [ ] After about 8 seconds the setup dialog appears and the subtitle is gone.
+- [ ] The log contains `TextToSpeech init timed out`.
+
+### TTS-5 — Repeated taps
+- [ ] Tap several times quickly.
+- [ ] Speech is replaced/flushed rather than overlapping.
+- [ ] The subtitle matches the latest announcement.
+- [ ] A flushed utterance must not raise a false error dialog.
+
+### TTS-6 — Muted stream and runtime failure
+- [ ] Set media volume to 0; tap the circle.
+- [ ] A “Kein Ton” dialog appears; nothing is spoken.
+- [ ] Raise the volume, choose “Erneut prüfen”; the announcement is spoken.
+- [ ] With volume up, if the TTS engine can be stopped or disabled at runtime,
+      tap the circle; a “Sprachausgabe fehlgeschlagen” dialog appears.
+- [ ] Choose “Erneut prüfen”; the activity recreates and speech works again.
+
+### TTS-7 — Voice and rate settings
+- [ ] Wait for TTS to initialize, then open the caregiver screen and choose
+      “Sprache anpassen”.
+- [ ] The voice list contains “Automatisch” plus only installed offline German
+      voices.
+- [ ] Select a voice and 70 % rate; choose “Anhören”. The preview uses that voice
+      and slower rate.
+- [ ] Save; return to the clock and tap. The announcement uses the selected voice
+      and rate; `adb logcat -s WhatsNext` reports `network=false`.
+- [ ] Force-stop and relaunch; reopen the settings. The voice and rate are still
+      selected.
+- [ ] Select 115 % and another voice; preview and save; confirm both changes.
+- [ ] Select “Automatisch”; save; speech falls back to the ranked offline voice.
+- [ ] Remove or disable the selected offline voice, reopen the dialog, and save.
+      A warning explains the voice is unavailable; speech falls back automatically
+      and never uses a network voice.
+- [ ] Preview a different rate, then cancel. The clock keeps the previously saved
+      profile, not the preview.
+
+## 2. Device-owner kiosk
+
+Prerequisite: factory reset with no accounts, then:
+
+```bash
+adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
+```
+
+### KIOSK-1 — Enable
+- [ ] Launch the app; it enters lock task.
+- [ ] Home does not leave the app.
+- [ ] Kiosk controls appear only when the app is device owner.
+
+### KIOSK-2 — Durable exit
+- [ ] Hold the top-left corner for 3 seconds; the caregiver screen opens.
+- [ ] Choose “Kiosk beenden”.
+- [ ] If Whats Next is the user-selected default HOME, first change the default
+      home to the stock launcher; otherwise Home will still open Whats Next,
+      even though lock task is off. Record which setup was used.
+- [ ] Press Home; the normal launcher appears.
+- [ ] `adb shell am force-stop com.dementia.whatsnext`, then relaunch.
+- [ ] Kiosk stays off; Home still shows the normal launcher.
+- [ ] Reboot; the app does not auto-lock or come to the foreground via
+      `BootReceiver`; Home shows the normal launcher.
+
+### KIOSK-3 — Re-enable
+- [ ] Launch the app; hold the top-left corner for 3 seconds; the caregiver
+      screen opens.
+- [ ] Choose “Kiosk wieder aktivieren”.
+- [ ] The app returns to the main screen and lock task is active again.
+- [ ] Home does not leave the app.
+- [ ] Reboot; the app comes back as HOME/locked.
+
+### KIOSK-4 — TTS retry interaction
+- [ ] With kiosk disabled, trigger the TTS setup dialog and choose
+      “Erneut prüfen”.
+- [ ] The activity recreates; kiosk stays off.
+- [ ] With kiosk enabled, the same retry keeps lock task active.
+
+### KIOSK-5 — Non-device-owner
+- [ ] On a normal install, the caregiver screen shows no kiosk controls.
+
+## 3. Touch and caregiver access
+
+### TOUCH-1 — Tap and swipe integration
+- [ ] Quick tap outside the caregiver corner; speaks.
+- [ ] Swipe horizontally and vertically outside the corner; no speech starts.
+- [ ] Swipe starting in the top-left caregiver corner; no speech and no
+      caregiver screen.
+- [ ] Move the finger only slightly and release; it still speaks.
+- [ ] After a swipe, a normal tap still speaks.
+
+### TOUCH-2 — Caregiver long press
+- [ ] Hold the top-left corner for 3 seconds; release; the caregiver screen
+      opens and no speech is started.
+- [ ] Hold for 2.9 seconds; release; it speaks instead.
+
+### TOUCH-3 — Multi-touch
+- [ ] Put one finger in the top-left corner and tap elsewhere with a second
+      finger; it speaks and does **not** open the caregiver screen.
+- [ ] Hold the first finger in the corner for 3+ seconds while tapping elsewhere
+      with a second finger; release; it speaks, never opens admin.
+- [ ] Lift both fingers; no unexpected caregiver screen.
+- [ ] After the multi-touch gesture, a fresh single-finger 3-second hold in the
+      corner still opens the caregiver screen.
+
+## 4. Screen and lifecycle
+
+### SCREEN-1 — Full screen and orientation
+- [ ] Auto rotate is enabled; rotating the tablet switches orientation.
+- [ ] Landscape: date/time on the left, button on the right.
+- [ ] Portrait: date/time at the top, button at the bottom.
+- [ ] Rotate between the two; nothing overlaps and the spoken announcement
+      stays below the button.
+- [ ] The caregiver screen opens in both orientations and its dialogs fit.
+- [ ] No status/navigation bars; a swipe reveals transient bars.
+- [ ] Clock updates every second.
+- [ ] The screen stays on while the app is open.
+
+### SCREEN-2 — Day/night palette
+- [ ] By day the button fill is the day background, not green; the rim still
+      marks the button.
+- [ ] Set the device time to 22:00; colors and brightness switch to night.
+- [ ] The button fill is the dark night background; the rim still marks it.
+- [ ] Set it to 07:00; colors and brightness switch back.
+- If changing time is restricted on the test device, note that instead.
+
+### SCREEN-3 — HOME role
+- [ ] With kiosk off and the persistent HOME role cleared, Home shows the
+      normal launcher **unless** Whats Next is the user-selected default HOME.
+- [ ] If Whats Next is the user-selected default HOME, Home still opens it, but
+      lock task is off. Change the default home in system settings to test the
+      launcher case.
+- [ ] Launching Whats Next works normally.
+- [ ] With kiosk on, Home returns to Whats Next.
+
+### SCREEN-4 — Button rim and press
+- [ ] The rim reads as the button's edge, one continuous band with no gap
+      between the disc and the rim; it must not look like a glow or a halo.
+- [ ] Step back or squint until the clock text stops being readable; the rim is
+      still distinguishable from the background.
+- [ ] Hold a finger down anywhere on the screen: the whole button (disc, rim and
+      both labels) shrinks slightly and the disc darkens.
+- [ ] At 22:00 the same press brightens the rim instead; the dark disc stays
+      unchanged.
+- [ ] Let go: the button returns to rest and the announcement starts.
+
+## 5. Caregiver UI
+
+### ADMIN-1 — Caregiver settings page
+- [ ] Long-press the top-left corner for 3 seconds; the caregiver screen opens
+      directly on “Einstellungen”.
+- [ ] No unlock dialog appears.
+- [ ] The first control is “Zurück zum Hauptschirm”, shown as a left-aligned
+      outlined button with a back arrow, distinct from the filled action
+      buttons.
+- [ ] The order is: display summary, “Anzeige anpassen”, voice summary,
+      “Sprache anpassen”, picture summary, “Bild für die Taste”, appointment
+      summary, “Termine bearbeiten”.
+- [ ] The display summary has a visible small gap between the night and
+      brightness lines.
+- [ ] The appointment summary counts one-time, daily, and weekly appointments;
+      with no appointments it says “Keine Termine”.
+- [ ] With device-owner kiosk enabled, the kiosk controls appear after
+      “Termine bearbeiten”.
+- [ ] “Zurück zum Hauptschirm” returns to the main screen without changes.
+
+### ADMIN-2 — Appointments subpage
+- [ ] Choose “Termine bearbeiten”; the subpage header is
+      “Einstellungen / Termine” and the first control is “Zurück zu
+      Einstellungen”, using the same outlined back style.
+- [ ] The appointment list is below the back button; “Neuer Termin” is below the
+      list.
+- [ ] Add a one-time appointment with title, date, time, and duration; it
+      appears in the list.
+- [ ] An empty title is stored as “Termin”.
+- [ ] All duration choices work: 15, 30, 45, 60, 90, 120 minutes.
+- [ ] Create a daily and a weekly series; both save and show the expected
+      schedule label.
+- [ ] Edit a one-time appointment and a series; the dialog is prefilled and the
+      list updates after saving.
+- [ ] Delete an appointment and a series after confirming; both disappear.
+- [ ] “Zurück zu Einstellungen” and the hardware Back button return to settings;
+      the appointment summary reflects the change.
+
+### ADMIN-3 — Exceptions UI
+- [ ] A daily/weekly row shows the active calendar icon; a one-time row shows
+      the same icon in the lighter gray, disabled.
+- [ ] Tapping the disabled one-time icon does nothing.
+- [ ] Open an active calendar icon; an empty series shows “Keine Ausnahmen.” and
+      no badge.
+- [ ] Choose “Ausnahme hinzufügen”; the date picker defaults to the next
+      occurrence.
+- [ ] Save a valid occurrence date; the calendar icon shows the exception count
+      and the date appears in the list.
+- [ ] Remove the exception; the row updates.
+- [ ] Choose a date that is not an occurrence; a toast explains that the
+      appointment does not take place, and no exception is added.
+
+### ADMIN-4 — Past appointment warning
+- [ ] Add a one-time appointment with a past year; a warning appears.
+- [ ] Cancel the warning; the add dialog remains open with the input intact.
+- [ ] Correct the appointment to a future date/time; it saves without warning.
+- [ ] Add a 60-minute appointment that started 5 minutes ago; no warning.
+- [ ] Add a 60-minute appointment that started 20 minutes ago; warning appears.
+- [ ] Choose “Trotzdem speichern”; the appointment is saved explicitly.
+
+### ADMIN-5 — Configuration change
+- [ ] Open the add dialog, type a title, change date/time/duration and recurrence.
+- [ ] Change font size or display size.
+- [ ] The draft survives and the caregiver screen is not recreated.
+- [ ] Repeat with dark mode and, if available, a multi-window resize.
+
+### ADMIN-6 — Night schedule and brightness
+- [ ] The caregiver screen shows `Nachtruhe: 22:00 bis 07:00` and
+      `Helligkeit: Tag automatisch wie das Gerät, Nacht 15 % — dunkel`.
+- [ ] “Anzeige anpassen”, set “Nachtruhe von” to the current quarter hour, save,
+      “Zurück”: the clock switches to the night palette and dims within a
+      second.
+- [ ] Reopen the screen and set the same hour for “bis”; the hint appears and
+      “Speichern” is disabled.
+- [ ] Set a night brightness of 40 % while it is night; the screen brightens
+      immediately, without waiting for the next day.
+- [ ] Untick “Automatisch wie das Gerät”, set the day brightness to 40 %, save,
+      and confirm the change after “Zurück”.
+- [ ] Force-stop and relaunch; both values and the window survive.
+- [ ] Clear app data; a tablet that never opened the screen still flips to night
+      at 22:00 at 15 % and uses the device brightness by day.
+- [ ] `adb logcat -s WhatsNext` shows `display settings DisplaySettings(…)`.
+
+### ADMIN-7 — Button image
+- [ ] The caregiver screen shows `Bild: Standard (Tippen um zu hören)`.
+- [ ] Open “Bild für die Taste”; the dialog lists “Standard”, “Blauer Vogel”
+      and “Rote Rosen” and shows a preview for the selected image.
+- [ ] Save “Blauer Vogel”; return to the clock. The right-hand circle shows the
+      image, no text or hint, and the warm amber rim remains visible.
+- [ ] Transparent areas of the image show the page background, not green, in
+      both day and night.
+- [ ] At night, the rim uses its lighter night colour.
+- [ ] Press and hold the image; the rim changes to its pressed colour, the image
+      shrinks, and releasing still speaks.
+- [ ] Save “Rote Rosen”; by day the rim is dark `#252627` and pressed is
+      `#F6003E`. At night the rim is rose `#D96B86` and pressed is light pink
+      `#FFB3C6`.
+- [ ] Force-stop and relaunch; the selected image remains selected.
+- [ ] Reopen the dialog, choose “Standard”, and save; the text circle returns.
+- [ ] Tap the image circle anywhere: the whole-screen tap target still speaks.
+- [ ] `adb logcat -s WhatsNext` shows `button image 'blue_bird'` or
+      `button image 'red_roses'` after the respective save.
+
+## 6. Upgrade / data-loss check
+
+### DATA-1 — Pre-duration schema
+Only if an old pre-`duration` APK is available:
+- [ ] Install the old APK and add an appointment.
+- [ ] Install the new APK with `adb install -r`.
+- [ ] Open “Einstellungen” → “Termine bearbeiten”.
+
+Expected:
+- [ ] The app reports unreadable stored appointments and does not overwrite
+      them.
+- [ ] “Neuer Termin” is disabled while the data is unreadable.
+- [ ] Tapping the clock speaks the date/time and says the appointments cannot be
+      read; it must not say “Heute ist kein Termin.”
+- [ ] “Termine zurücksetzen” asks for confirmation before clearing.
+- [ ] After a confirmed reset, new appointments can be added again.
+
+### DATA-2 — Pre-recurrence schema
+Only if an APK with required `duration` but without recurrence is available:
+- [ ] Install the older APK and add a one-time appointment.
+- [ ] Install the new APK with `adb install -r`.
+- [ ] Open “Einstellungen” → “Termine bearbeiten”; the appointment is readable
+      with its original date and time.
+- [ ] Add a daily and a weekly series; both save and appear in the list.
+- [ ] No existing appointment was changed or lost.
+
+### DATA-3 — Write failure (emulator with adb root)
+Needs a `google_apis` image so `adb root` works. Restore permissions afterwards.
+- [ ] Add an appointment so `shared_prefs/whatsnext.xml` exists.
+- [ ] `adb root`
+- [ ] Make the prefs directory read-only, e.g.
+      `adb shell chmod 500 /data/data/com.dementia.whatsnext/shared_prefs`
+- [ ] Add, edit, and delete an appointment.
+- [ ] Each change shows the “Die Änderung konnte nicht gespeichert werden”
+      toast; the edit dialog stays open; the stored list does not change.
+- [ ] Force-stop and relaunch; the failed change is not present.
+- [ ] (Device owner) With kiosk enabled and the prefs directory read-only,
+      choose “Kiosk beenden”; it reports failure and kiosk stays active.
+- [ ] `adb shell chmod 700 /data/data/com.dementia.whatsnext/shared_prefs`
+- [ ] Repeat the changes; they now save.
+
+## Result log
+
+| ID | Pass/fail | Notes |
+|---|---|---|
+|  |  |  |
+|  |  |  |
+|  |  |  |

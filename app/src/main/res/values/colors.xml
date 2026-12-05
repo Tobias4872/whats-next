@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="day_background">#FAF6EE</color>
+    <color name="night_background">#101418</color>
+    <color name="day_foreground">#1E1B16</color>
+    <color name="night_foreground">#F3EAD8</color>
+    <color name="day_muted">#6B6458</color>
+    <color name="night_muted">#A79E8B</color>
+    <!-- A disabled icon still needs to read as present, not disappear. -->
+    <color name="day_disabled">#A39D95</color>
+    <color name="accent">#2F6F5E</color>
+    <color name="button_label">#FFFFFF</color>
+    <color name="day_button_pressed_fill">#D5C9B5</color>
+    <color name="day_button_hint">#5A5348</color>
+    <color name="day_ring">#6E8B80</color>
+    <color name="night_ring">#5E8A7C</color>
+    <!-- The night press cue: the rim catches the light, the fill cannot move. -->
+    <color name="night_ring_pressed">#7FB3A0</color>
+    <!-- Per-image rim; transparent image areas show the page fill. -->
+    <color name="blue_bird_ring_day">#2C6E8A</color>
+    <color name="blue_bird_ring_day_pressed">#4C8FA5</color>
+    <color name="blue_bird_ring_night">#D8A84E</color>
+    <color name="blue_bird_ring_night_pressed">#F5D78E</color>
+    <color name="red_roses_ring_day">#252627</color>
+    <color name="red_roses_ring_day_pressed">#F6003E</color>
+    <color name="red_roses_ring_night">#D96B86</color>
+    <color name="red_roses_ring_night_pressed">#FFB3C6</color>
+    <color name="night_hint">#F3EAD8</color>
+    <color name="delete">#B3261E</color>
+    <!-- Validation text on the caregiver screen; same red as delete. -->
+    <color name="warning">#B3261E</color>
+    <!-- Quiet outlined back control, distinct from the filled action buttons. -->
+    <color name="back_button_pressed_fill">#D9E7E0</color>
+</resources>

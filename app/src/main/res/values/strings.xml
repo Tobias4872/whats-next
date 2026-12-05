@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Whats Next</string>
+    <string name="tap_to_hear">Tippen</string>
+    <string name="tap_to_hear_hint">um zu hören</string>
+    <string name="tap_to_hear_description">Tippen, um Datum, Uhrzeit und Termine zu hören</string>
+    <string name="one_moment">Einen Moment …</string>
+    <string name="tts_missing">Deutsche Sprachausgabe fehlt</string>
+    <string name="tts_missing_message">Es wurde keine deutsche Offline-Stimme gefunden. Bitte in den Einstellungen unter Text-to-Speech die deutsche Sprachausgabe installieren.</string>
+    <string name="tts_silent">Kein Ton</string>
+    <string name="tts_silent_message">Der Ton ist ausgeschaltet. Bitte die Lautstärke erhöhen und erneut prüfen.</string>
+    <string name="tts_failed">Sprachausgabe fehlgeschlagen</string>
+    <string name="tts_failed_message">Die Sprachausgabe hat nicht funktioniert. Bitte erneut prüfen.</string>
+    <string name="open_tts_settings">Einstellungen öffnen</string>
+    <string name="retry">Erneut prüfen</string>
+    <string name="cancel">Abbrechen</string>
+</resources>
