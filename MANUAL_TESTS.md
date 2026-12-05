@@ -99,8 +99,10 @@ This needs a TTS engine that never calls back; it is not always reproducible.
       “Stimme” / “Voice” row.
 - [ ] The voice list contains “Automatisch” plus only installed offline voices
       for the chosen language.
-- [ ] Select a voice and 70 % rate; choose “Anhören”. The preview uses that voice
-      and slower rate.
+- [ ] The speed slider has the same thicker track and large thumb as the
+      display sliders.
+- [ ] Select a voice and 70 % rate; tap the speaker icon to the right of the
+      speed slider. The preview uses that voice and slower rate.
 - [ ] Save; return to the clock and tap. The announcement uses the selected voice
       and rate; `adb logcat -s WhatsNext` reports `network=false`.
 - [ ] Force-stop and relaunch; reopen the settings. The voice and rate are still
@@ -236,28 +238,29 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Long-press the top-left corner for 3 seconds; the caregiver screen opens
       directly on “Einstellungen”.
 - [ ] No unlock dialog appears.
-- [ ] The first control is “Zurück zum Hauptschirm”, shown as a left-aligned
-      outlined button with a back arrow, distinct from the filled action
-      buttons.
+- [ ] The header is the breadcrumb “← Hauptbildschirm / Einstellungen”.
+      “Hauptbildschirm” is a link; “Einstellungen” is bold and not clickable.
+- [ ] The breadcrumb is 48 dp high and scrolls with the page; it is not sticky.
 - [ ] The page is a list of tappable rows, each with a bold label, a muted
       current value and a “›” chevron: “Anzeige”, “Stimme”, “Sprache”,
       “Gesprochener Text”, “Standardbild”, “Termine”.
 - [ ] Each row is at least 72 dp high; the whole row is the touch target and
       TalkBack reads the label plus the current value.
+- [ ] Opening a dialog shows a thin divider between its title and content.
 - [ ] The “Anzeige” row summarises the night window, the day brightness and the
       night brightness on one line.
 - [ ] The “Termine” row summary counts one-time, daily, and weekly appointments;
       with no appointments it says “Keine Termine”.
 - [ ] With device-owner kiosk enabled, the kiosk controls appear after the
       settings rows.
-- [ ] “Zurück zum Hauptschirm” returns to the main screen without changes.
+- [ ] Tapping “← Hauptbildschirm” returns to the main screen without changes.
 
 ### ADMIN-2 — Appointments subpage
-- [ ] Tap the “Termine” row; the subpage header is
-      “Einstellungen / Termine” and the first control is “Zurück zu
-      Einstellungen”, using the same outlined back style.
-- [ ] The appointment list is below the back button; “Neuer Termin” is below the
-      list.
+- [ ] Tap the “Termine” row; the breadcrumb reads “← Hauptbildschirm /
+      Einstellungen / Termine”. “Termine” is bold; the first two segments are
+      links.
+- [ ] “Neuer Termin” is above the appointment list, directly below the
+      breadcrumb; the list is below it.
 - [ ] Add a one-time appointment with a short title, spoken sentence, picture,
       date, time, and duration; it appears in the list.
 - [ ] An empty title is refused; the dialog stays open.
@@ -272,8 +275,9 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Edit a one-time appointment and a series; the dialog is prefilled and the
       list updates after saving.
 - [ ] Delete an appointment and a series after confirming; both disappear.
-- [ ] “Zurück zu Einstellungen” and the hardware Back button return to settings;
+- [ ] The “Einstellungen” crumb and the hardware Back button return to settings;
       the “Termine” row summary reflects the change.
+- [ ] The “Hauptbildschirm” crumb returns to the main screen from Termine.
 
 ### ADMIN-3 — Exceptions UI
 - [ ] A daily/weekly row shows the active calendar icon; a one-time row shows
@@ -309,11 +313,17 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Open the “Anzeige” dialog, set “Nachtruhe von” to the current quarter hour, save,
       “Zurück”: the clock switches to the night palette and dims within a
       second.
+- [ ] In the dialog, “Automatisch” sits on the “Helligkeit am Tag” line, uses
+      the same colour as the labels, and the day slider is disabled and visibly
+      dimmed while it is ticked.
+- [ ] The sliders span the full content width with no side margin, have a
+      thicker track and a larger thumb, and their value text below is smaller
+      than the labels.
 - [ ] Reopen the screen and set the same hour for “bis”; the hint appears and
       “Speichern” is disabled.
 - [ ] Set a night brightness of 40 % while it is night; the screen brightens
       immediately, without waiting for the next day.
-- [ ] Untick “Automatisch wie das Gerät”, set the day brightness to 40 %, save,
+- [ ] Untick “Automatisch”, set the day brightness to 40 %, save,
       and confirm the change after “Zurück”.
 - [ ] Force-stop and relaunch; both values and the window survive.
 - [ ] Clear app data; a tablet that never opened the screen still flips to night
@@ -348,17 +358,25 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 ### ADMIN-8 — Spoken text editor
 - [ ] Tap the “Gesprochener Text” row; the seven fields show the language
       defaults.
+- [ ] The breadcrumb reads “← Hauptbildschirm / Einstellungen / Gesprochener
+      Text”; “Einstellungen” returns to the settings page.
+- [ ] The save button is at the top, directly below the intro; there is no
+      global placeholder, listen, or reset button.
 - [ ] Change the greeting to “Hallo Mama, hallo Papa.”; save; return to the clock
       and tap. The new greeting is spoken first.
 - [ ] Edit the appointment fallback to a different sentence using `$when` and
-      `$title`; “Anhören” speaks the full draft paragraph.
-- [ ] Insert a placeholder with the button; it appears at the cursor.
+      `$title`; tap the speaker icon next to that line. It speaks only that line
+      with example values.
+- [ ] Tap the plus icon next to a line; choose a placeholder; it appears at the
+      cursor in that line.
+- [ ] The placeholder modal shows each placeholder’s example right-aligned in
+      a lighter colour, e.g. “weekday” with “(z.B. …)”.
 - [ ] Enter an unknown placeholder such as `$foo`; saving is refused with a
       visible message and the screen stays open.
+- [ ] Tap the speaker icon on a line with an unknown placeholder; a warning is
+      shown instead of speech.
 - [ ] Enter a sentence longer than the cap; saving is refused.
 - [ ] Save, force-stop, relaunch; the edited sentences survive.
-- [ ] “Auf Standard zurücksetzen”; confirm; all seven fields return to the
-      language defaults and the clock uses them again.
 - [ ] Change the language; uncustomized fields follow the new language, while
       customized fields remain in the old language.
 

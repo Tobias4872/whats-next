@@ -13,6 +13,7 @@ import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
+import android.text.TextUtils
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -20,10 +21,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.NumberPicker
@@ -58,7 +61,6 @@ class AdminActivity : Activity() {
     private lateinit var pack: LanguagePack
     private lateinit var templates: SpokenTemplates
     private val templateFields = mutableMapOf<SpokenTemplateKey, EditText>()
-    private var focusedTemplateField: EditText? = null
 
     /**
      * Own engine for the caregiver screen, used only to hear a draft sentence.
@@ -197,8 +199,7 @@ class AdminActivity : Activity() {
         val root = screenRoot()
         scroll.addView(root)
 
-        root.addView(header(getString(R.string.settings_title)))
-        root.addView(backButton(getString(R.string.back_to_main)) { finish() })
+        root.addView(adminBreadcrumb(AdminPage.SETTINGS))
 
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -294,22 +295,149 @@ class AdminActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
         }
 
+    private data class BreadcrumbItem(
+        val label: String,
+        val description: String?,
+        val current: Boolean,
+        val onClick: (() -> Unit)?
+    )
+
+    /**
+     * Breadcrumb header for one caregiver page. Ancestors are links, the last
+     * crumb is the current page, and "Hauptbildschirm" leaves the caregiver
+     * activity entirely.
+     */
+    private fun adminBreadcrumb(page: AdminPage): View {
+        val trail = AdminBreadcrumb.trail(page)
+        val goHome: () -> Unit = { finish() }
+        val goSettings: () -> Unit = { showSettings() }
+        val items = trail.mapIndexed { index, crumb ->
+            val current = index == trail.lastIndex
+            val onClick: (() -> Unit)? = if (current) {
+                null
+            } else {
+                when (crumb) {
+                    AdminCrumb.HOME -> goHome
+                    AdminCrumb.SETTINGS -> goSettings
+                    AdminCrumb.APPOINTMENTS, AdminCrumb.SPOKEN_TEXT -> null
+                }
+            }
+            BreadcrumbItem(
+                label = when (crumb) {
+                    AdminCrumb.HOME -> getString(R.string.breadcrumb_home)
+                    AdminCrumb.SETTINGS -> getString(R.string.settings_title)
+                    AdminCrumb.APPOINTMENTS -> getString(R.string.settings_appointments)
+                    AdminCrumb.SPOKEN_TEXT -> getString(R.string.spoken_text_title)
+                },
+                description = if (crumb == AdminCrumb.HOME) {
+                    getString(R.string.breadcrumb_home_description)
+                } else {
+                    null
+                },
+                current = current,
+                onClick = onClick
+            )
+        }
+        return breadcrumb(items)
+    }
+
+    private fun breadcrumb(items: List<BreadcrumbItem>): View {
+        require(items.isNotEmpty()) { "A breadcrumb needs at least one item" }
+        require(items.last().current) { "The last crumb must be the current page" }
+        require(items.last().onClick == null) { "The current crumb is not clickable" }
+        require(items.dropLast(1).all { it.onClick != null }) {
+            "Breadcrumb ancestors must be clickable"
+        }
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+        }
+
+        items.forEachIndexed { index, item ->
+            if (index > 0) row.addView(breadcrumbSeparator())
+
+            val crumbView = TextView(this).apply {
+                text = item.label
+                textSize = if (item.current) 22f else 18f
+                setTextColor(
+                    getColor(
+                        if (item.current) R.color.day_foreground else R.color.accent
+                    )
+                )
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dimen(R.dimen.breadcrumb_min_height)
+                setPadding(
+                    dimen(R.dimen.space_s),
+                    0,
+                    dimen(R.dimen.space_s),
+                    0
+                )
+                if (item.current) {
+                    setTypeface(typeface, Typeface.BOLD)
+                    isClickable = false
+                    isFocusable = false
+                } else {
+                    isClickable = true
+                    isFocusable = true
+                    background = selectableBackground()
+                    item.description?.let { contentDescription = it }
+                    setOnClickListener { item.onClick?.invoke() }
+                }
+                if (index == 0) {
+                    setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_back, 0, 0, 0)
+                    compoundDrawablePadding = dimen(R.dimen.space_s)
+                    setPadding(0, 0, dimen(R.dimen.space_s), 0)
+                }
+            }
+            row.addView(crumbView)
+        }
+
+        return HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isFillViewport = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dimen(R.dimen.space_s) }
+            addView(
+                row,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+    }
+
+    private fun breadcrumbSeparator(): TextView =
+        TextView(this).apply {
+            text = getString(R.string.breadcrumb_separator)
+            textSize = 18f
+            setTextColor(getColor(R.color.day_muted))
+            gravity = Gravity.CENTER
+            minimumHeight = dimen(R.dimen.breadcrumb_min_height)
+            setPadding(dimen(R.dimen.space_xs), 0, dimen(R.dimen.space_xs), 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
     private fun buildAppointmentsScreen(): View {
         val scroll = ScrollView(this)
         appointmentsScroll = scroll
         val root = screenRoot()
         scroll.addView(root)
 
-        root.addView(header(getString(R.string.settings_appointments_title)))
-        root.addView(backButton(getString(R.string.back_to_settings)) { showSettings() })
-
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(list)
+        root.addView(adminBreadcrumb(AdminPage.APPOINTMENTS))
 
         newAppointmentButton = button(getString(R.string.new_appointment)) {
             appointmentDialog(null)
         }
         root.addView(newAppointmentButton)
+
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(list)
         return scroll
     }
 
@@ -323,14 +451,6 @@ class AdminActivity : Activity() {
                 dimen(R.dimen.space_l)
             )
             setBackgroundColor(getColor(R.color.day_background))
-        }
-
-    private fun header(text: String): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = 30f
-            setTextColor(getColor(R.color.day_foreground))
-            setPadding(0, 0, 0, dimen(R.dimen.space_m))
         }
 
     private fun showSettings() {
@@ -369,7 +489,7 @@ class AdminActivity : Activity() {
             getString(R.string.language_german),
             getString(R.string.language_english)
         )
-        AlertDialog.Builder(this)
+        DividerAlertDialogBuilder(this)
             .setTitle(R.string.language_title)
             .setSingleChoiceItems(options, selected) { _, which -> selected = which }
             .setPositiveButton(R.string.save) { _, _ ->
@@ -381,7 +501,7 @@ class AdminActivity : Activity() {
     }
 
     private fun confirmLanguageChange(next: AppLanguage) {
-        AlertDialog.Builder(this)
+        DividerAlertDialogBuilder(this)
             .setTitle(R.string.language_change_title)
             .setMessage(R.string.language_change_message)
             .setPositiveButton(R.string.language_change_confirm) { _, _ ->
@@ -416,8 +536,7 @@ class AdminActivity : Activity() {
         val root = screenRoot()
         scroll.addView(root)
 
-        root.addView(header(getString(R.string.spoken_text_title)))
-        root.addView(backButton(getString(R.string.back_to_settings)) { showSettings() })
+        root.addView(adminBreadcrumb(AdminPage.SPOKEN_TEXT))
 
         root.addView(TextView(this).apply {
             text = getString(R.string.spoken_text_intro)
@@ -426,10 +545,7 @@ class AdminActivity : Activity() {
             setPadding(0, dp(8), 0, dp(8))
         })
 
-        root.addView(outlineButton(getString(R.string.insert_placeholder)) {
-            val target = focusedTemplateField ?: templateFields.values.firstOrNull()
-            if (target != null) showPlaceholderPicker(target)
-        })
+        root.addView(button(getString(R.string.spoken_text_save)) { saveSpokenText() })
 
         templateFields.clear()
         SpokenTemplateKey.entries.forEach { key ->
@@ -446,39 +562,39 @@ class AdminActivity : Activity() {
                 filters = arrayOf(
                     InputFilter.LengthFilter(AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS)
                 )
-                setOnFocusChangeListener { _, hasFocus ->
-                    if (hasFocus) focusedTemplateField = this
-                }
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
             }
             templateFields[key] = field
-            root.addView(field)
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(field)
+            row.addView(
+                iconAction(
+                    icon = R.drawable.ic_insert,
+                    tint = getColor(R.color.accent),
+                    description = getString(R.string.insert_placeholder)
+                ) {
+                    showPlaceholderPicker(field)
+                }
+            )
+            row.addView(
+                iconAction(
+                    icon = R.drawable.ic_speaker,
+                    tint = getColor(R.color.accent),
+                    description = getString(R.string.listen)
+                ) {
+                    speakSpokenTextLine(field)
+                }
+            )
+            root.addView(row)
         }
-
-        root.addView(button(getString(R.string.spoken_text_preview)) {
-            val current = templatesFromFields() ?: return@button
-            val now = LocalDateTime.now()
-            val start = now.toLocalDate().atTime(18, 0)
-            val planned = PlannedAppointment(
-                appointment = Appointment(
-                    start = start,
-                    title = getString(R.string.spoken_preview_title),
-                    durationMinutes = 60
-                ),
-                whenKind = AppointmentWhen.AT,
-                start = start
-            )
-            val plan = AnnouncementPlan(
-                now = now.atZone(ZoneId.systemDefault()),
-                appointment = planned,
-                hadAppointmentsToday = true
-            )
-            speakTest(AnnouncementRenderer.render(plan, current, pack))
-        })
-
-        root.addView(button(getString(R.string.spoken_text_save)) { saveSpokenText() })
-        root.addView(outlineButton(getString(R.string.template_reset)) {
-            confirmResetSpokenText()
-        })
         return scroll
     }
 
@@ -544,21 +660,62 @@ class AdminActivity : Activity() {
         }
     }
 
-    private fun confirmResetSpokenText() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.template_reset_title)
-            .setMessage(R.string.template_reset_message)
-            .setPositiveButton(R.string.delete) { _, _ ->
-                if (SpokenTemplateStore.reset(this)) {
-                    renderSpokenTextFields()
-                    renderSpokenTextSummary()
-                    toast(getString(R.string.template_reset_done))
-                } else {
-                    toast(getString(R.string.template_reset_error))
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    /**
+     * Speaks the current text of one template field, with the same example
+     * values used by the caregiver preview.
+     */
+    private fun speakSpokenTextLine(field: EditText) {
+        val text = field.text.toString().trim()
+        if (text.isBlank()) {
+            toast(getString(R.string.template_empty_line))
+            field.requestFocus()
+            return
+        }
+        val unknown = SpokenTemplateEngine.unknownPlaceholders(text)
+        if (unknown.isNotEmpty()) {
+            toast(
+                getString(
+                    R.string.template_invalid_placeholder,
+                    unknown.joinToString(", ")
+                )
+            )
+            field.requestFocus()
+            return
+        }
+
+        val (plan, planned) = previewPlan()
+        speakTest(
+            SpokenTemplateEngine.render(
+                text,
+                pack.values(plan, planned, planned.appointment.title)
+            )
+        )
+    }
+
+    /** Representative values for the caregiver's spoken-text previews. */
+    private fun previewPlan(): Pair<AnnouncementPlan, PlannedAppointment> {
+        // A non-zero minute keeps the spoken minute placeholders non-empty.
+        val now = LocalDateTime.now()
+            .withHour(18)
+            .withMinute(5)
+            .withSecond(0)
+            .withNano(0)
+        val start = now.toLocalDate().atTime(18, 5)
+        val planned = PlannedAppointment(
+            appointment = Appointment(
+                start = start,
+                title = getString(R.string.spoken_preview_title),
+                durationMinutes = 60
+            ),
+            whenKind = AppointmentWhen.AT,
+            start = start
+        )
+        val plan = AnnouncementPlan(
+            now = now.atZone(ZoneId.systemDefault()),
+            appointment = planned,
+            hadAppointmentsToday = true
+        )
+        return plan to planned
     }
 
     private fun addKioskControls(root: LinearLayout) {
@@ -701,35 +858,6 @@ class AdminActivity : Activity() {
             setStroke(dp(1), getColor(R.color.day_surface_stroke))
         }
 
-    /**
-     * Outlined, left-aligned navigation control. It must not look like the
-     * filled action buttons that open dialogs or switch pages.
-     */
-    private fun backButton(label: String, onClick: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            textSize = 18f
-            setAllCaps(false)
-            setTextColor(getColor(R.color.accent))
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            minHeight = dimen(R.dimen.action_button_height)
-            setPadding(
-                dimen(R.dimen.space_m),
-                dimen(R.dimen.space_s),
-                dimen(R.dimen.space_l),
-                dimen(R.dimen.space_s)
-            )
-            stateListAnimator = null
-            compoundDrawablePadding = dimen(R.dimen.space_s)
-            setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_back, 0, 0, 0)
-            setBackgroundResource(R.drawable.back_button_background)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dimen(R.dimen.space_s) }
-            setOnClickListener { onClick() }
-        }
-
     private fun renderDisplaySummary() {
         val settings = DisplaySettingsStore.read(this)
         val day = settings.dayBrightnessPercent
@@ -816,6 +944,7 @@ class AdminActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipToPadding = false
             setPadding(dp(24), dp(8), dp(24), dp(8))
         }
 
@@ -857,14 +986,39 @@ class AdminActivity : Activity() {
             textSize = 18f
             setPadding(0, dp(16), 0, dp(4))
         })
-        val rateBar = SeekBar(this).apply {
+        val rateRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+        }
+        val rateBar = styledSeekBar().apply {
             max = SpeechSettings.MAX_PROGRESS
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply { marginStart = -dp(16) }
             progress = SpeechSettings.progressForRate(stored.ratePercent)
         }
-        content.addView(rateBar)
+        rateRow.addView(rateBar)
+        rateRow.addView(
+            iconAction(
+                icon = R.drawable.ic_speaker,
+                tint = getColor(R.color.accent),
+                description = getString(R.string.listen)
+            ) {
+                val candidate = SpeechSettings(
+                    ratePercent = SpeechSettings.rateForProgress(rateBar.progress),
+                    voiceName = voiceNames[voiceSpinner.selectedItemPosition]
+                )
+                controller.updateSettings(candidate)
+                speakTest(speechPreview())
+            }
+        )
+        content.addView(rateRow)
         val rateValue = TextView(this).apply {
             text = "${stored.ratePercent} %"
-            textSize = 18f
+            textSize = 16f
             setTextColor(getColor(R.color.day_muted))
         }
         content.addView(rateValue)
@@ -878,20 +1032,7 @@ class AdminActivity : Activity() {
             override fun onStopTrackingTouch(bar: SeekBar) = Unit
         })
 
-        val preview = Button(this).apply {
-            text = getString(R.string.listen)
-            setOnClickListener {
-                val candidate = SpeechSettings(
-                    ratePercent = SpeechSettings.rateForProgress(rateBar.progress),
-                    voiceName = voiceNames[voiceSpinner.selectedItemPosition]
-                )
-                controller.updateSettings(candidate)
-                speakTest(speechPreview())
-            }
-        }
-        content.addView(preview)
-
-        val dialog = AlertDialog.Builder(this)
+        val dialog = DividerAlertDialogBuilder(this)
             .setTitle(R.string.voice_title)
             .setView(ScrollView(this).apply { addView(content) })
             .setPositiveButton(R.string.save, null)
@@ -1014,7 +1155,7 @@ class AdminActivity : Activity() {
         }
         renderPreview()
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = DividerAlertDialogBuilder(this)
             .setTitle(R.string.button_image_title)
             .setView(ScrollView(this).apply { addView(content) })
             .setPositiveButton(R.string.save, null)
@@ -1053,6 +1194,7 @@ class AdminActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipToPadding = false
             setPadding(dp(24), dp(8), dp(24), dp(8))
         }
 
@@ -1063,6 +1205,7 @@ class AdminActivity : Activity() {
                 addView(TextView(this@AdminActivity).apply {
                     text = label
                     textSize = 18f
+                    setTextColor(getColor(R.color.day_foreground))
                     layoutParams = LinearLayout.LayoutParams(
                         0,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1085,22 +1228,32 @@ class AdminActivity : Activity() {
         }
         content.addView(hint)
 
-        content.addView(TextView(this).apply {
-            textSize = 18f
-            text = getString(R.string.day_brightness)
-            setPadding(0, dp(16), 0, 0)
-        })
         val automatic = CheckBox(this).apply {
-            text = getString(R.string.automatic_device_checkbox)
+            text = getString(R.string.automatic)
             isChecked = dayAutomatic
             textSize = 18f
+            setTextColor(getColor(R.color.day_foreground))
+            buttonTintList = ColorStateList(
+                arrayOf(
+                    intArrayOf(android.R.attr.state_checked),
+                    intArrayOf()
+                ),
+                intArrayOf(
+                    getColor(R.color.day_foreground),
+                    getColor(R.color.day_muted)
+                )
+            )
         }
-        content.addView(automatic)
+        content.addView(
+            row(getString(R.string.day_brightness), automatic).apply {
+                setPadding(0, dp(16), 0, 0)
+            }
+        )
 
-        val dayBar = seekBar(dayBrightness)
+        val dayBar = brightnessSeekBar(dayBrightness)
         content.addView(dayBar)
         val dayValue = TextView(this).apply {
-            textSize = 18f
+            textSize = 16f
             setTextColor(getColor(R.color.day_muted))
         }
         content.addView(dayValue)
@@ -1115,20 +1268,22 @@ class AdminActivity : Activity() {
         content.addView(TextView(this).apply {
             text = getString(R.string.night_brightness)
             textSize = 18f
+            setTextColor(getColor(R.color.day_foreground))
             setPadding(0, dp(16), 0, 0)
         })
-        val nightBar = seekBar(nightBrightness)
+        val nightBar = brightnessSeekBar(nightBrightness)
         content.addView(nightBar)
         val nightValue = TextView(this).apply {
-            textSize = 18f
+            textSize = 16f
             setTextColor(getColor(R.color.day_muted))
         }
         content.addView(nightValue)
 
         fun renderBrightness() {
             dayBar.isEnabled = !dayAutomatic
+            dayBar.alpha = if (dayAutomatic) 0.4f else 1f
             dayValue.text = if (dayAutomatic) {
-                getString(R.string.automatic_device_checkbox)
+                getString(R.string.automatic_device_value)
             } else {
                 getString(
                     R.string.brightness_value,
@@ -1145,7 +1300,7 @@ class AdminActivity : Activity() {
             )
         }
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = DividerAlertDialogBuilder(this)
             .setTitle(R.string.display_title)
             .setView(content)
             .setPositiveButton(R.string.save, null)
@@ -1204,10 +1359,37 @@ class AdminActivity : Activity() {
         dialog.show()
     }
 
-    /** 10–100 % in 5 % steps; the bar itself counts steps, not percent. */
-    private fun seekBar(percent: Int): SeekBar =
+    /**
+     * Shared slider styling for the caregiver dialogs: thick track, large
+     * thumb, and a 48 dp touch height. The bar is given 16 dp horizontal
+     * padding so the thumb stays inside its own bounds.
+     */
+    private fun styledSeekBar(): SeekBar =
         SeekBar(this).apply {
+            val edge = dp(16)
+            progressDrawable = getDrawable(R.drawable.seekbar_track)
+            thumb = getDrawable(R.drawable.seekbar_thumb)
+            progressTintList = null
+            progressBackgroundTintList = null
+            thumbTintList = null
+            splitTrack = false
+            thumbOffset = 0
+            minimumHeight = dp(48)
+            setPadding(edge, dp(8), edge, dp(8))
+        }
+
+    /** 10–100 % in 5 % steps; the bar itself counts steps, not percent. */
+    private fun brightnessSeekBar(percent: Int): SeekBar =
+        styledSeekBar().apply {
+            val edge = dp(16)
             max = (NightMode.MAX_BRIGHTNESS_PERCENT - NightMode.MIN_BRIGHTNESS_PERCENT) / 5
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = -edge
+                marginEnd = -edge
+            }
             progress = (NightMode.clampBrightness(percent) - NightMode.MIN_BRIGHTNESS_PERCENT) / 5
         }
 
@@ -1252,7 +1434,7 @@ class AdminActivity : Activity() {
             })
             addView(minutesPicker)
         }
-        AlertDialog.Builder(this)
+        DividerAlertDialogBuilder(this)
             .setTitle(title)
             .setView(row)
             .setPositiveButton(R.string.apply) { _, _ ->
@@ -1467,7 +1649,7 @@ class AdminActivity : Activity() {
     }
 
     private fun confirmResetCorrupt() {
-        AlertDialog.Builder(this)
+        DividerAlertDialogBuilder(this)
             .setTitle(R.string.reset_appointments_title)
             .setMessage(R.string.reset_appointments_message)
             .setPositiveButton(R.string.delete) { _, _ ->
@@ -1489,7 +1671,7 @@ class AdminActivity : Activity() {
     }
 
     private fun confirmDelete(appointment: Appointment) {
-        AlertDialog.Builder(this)
+        DividerAlertDialogBuilder(this)
             .setTitle(AppointmentLabels.deleteTitle(appointment, pack))
             .setMessage(AppointmentLabels.deleteMessage(appointment, pack))
             .setPositiveButton(R.string.delete) { _, _ ->
@@ -1575,7 +1757,7 @@ class AdminActivity : Activity() {
             }
         }
 
-        exceptionsDialog = AlertDialog.Builder(this)
+        exceptionsDialog = DividerAlertDialogBuilder(this)
             .setTitle(getString(R.string.exceptions_title, appointment.title))
             .setView(layout)
             .setPositiveButton(R.string.add_exception) { _, _ ->
@@ -1795,7 +1977,7 @@ class AdminActivity : Activity() {
             ).show()
         }
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = DividerAlertDialogBuilder(this)
             .setTitle(
                 if (existing == null) {
                     R.string.new_appointment_title
@@ -1897,7 +2079,7 @@ class AdminActivity : Activity() {
                     LocalDateTime.now()
                 )
                 if (isPastAndUnannounceable) {
-                    AlertDialog.Builder(this)
+                    DividerAlertDialogBuilder(this)
                         .setTitle(R.string.past_appointment_title)
                         .setMessage(R.string.past_appointment_message)
                         .setPositiveButton(R.string.save_anyway) { _, _ ->
@@ -1919,7 +2101,7 @@ class AdminActivity : Activity() {
         val labels = listOf(getString(R.string.appointment_image_standard)) +
             ButtonImageCatalog.choices.map { pack.buttonImageLabel(it.id) }
         val selected = ids.indexOf(current).let { if (it >= 0) it else 0 }
-        AlertDialog.Builder(this)
+        DividerAlertDialogBuilder(this)
             .setTitle(R.string.appointment_image)
             .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, which ->
                 onPicked(ids[which])
@@ -1931,15 +2113,66 @@ class AdminActivity : Activity() {
 
     private fun showPlaceholderPicker(target: EditText) {
         val names = SpokenTemplateEngine.allPlaceholders
-        AlertDialog.Builder(this)
+        val (plan, planned) = previewPlan()
+        val examples = pack.values(plan, planned, planned.appointment.title)
+        val adapter = object : BaseAdapter() {
+            override fun getCount(): Int = names.size
+
+            override fun getItem(position: Int): Any = names[position]
+
+            override fun getItemId(position: Int): Long = position.toLong()
+
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup?
+            ): View {
+                val name = names[position]
+                val example = getString(
+                    R.string.placeholder_example,
+                    examples[name].orEmpty()
+                )
+                val row = LinearLayout(this@AdminActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(48)
+                    setPadding(dp(24), dp(12), dp(24), dp(12))
+                    contentDescription = "$name, $example"
+                }
+                row.addView(TextView(this@AdminActivity).apply {
+                    text = name
+                    textSize = 18f
+                    setTextColor(getColor(R.color.day_foreground))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f
+                    )
+                })
+                row.addView(TextView(this@AdminActivity).apply {
+                    text = example
+                    textSize = 16f
+                    setTextColor(getColor(R.color.day_muted))
+                    gravity = Gravity.END
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                })
+                return row
+            }
+        }
+
+        DividerAlertDialogBuilder(this)
             .setTitle(R.string.placeholders)
-            .setItems(names.toTypedArray()) { _, which ->
+            .setAdapter(adapter) { _, which ->
                 val token = "$" + names[which]
                 val start = target.selectionStart.coerceAtLeast(0)
                 val end = target.selectionEnd.coerceAtLeast(0)
                 val insertAt = minOf(start, end)
                 target.text.replace(insertAt, maxOf(start, end), token)
                 target.setSelection(insertAt + token.length)
+                target.requestFocus()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

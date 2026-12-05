@@ -389,7 +389,7 @@ class MainActivity : Activity() {
         if (isFinishing || isDestroyed) return
         if (ttsDialog?.isShowing == true) return
         Log.w(TAG, "showing TTS setup dialog")
-        val dialog = AlertDialog.Builder(this)
+        val dialog = DividerAlertDialogBuilder(this)
             .setTitle(R.string.tts_missing)
             .setMessage(R.string.tts_missing_message)
             .setPositiveButton(R.string.open_tts_settings) { _, _ -> openTtsSettings() }
@@ -416,7 +416,7 @@ class MainActivity : Activity() {
         if (isFinishing || isDestroyed) return
         if (ttsDialog?.isShowing == true) return
         Log.w(TAG, "showing TTS problem dialog")
-        val dialog = AlertDialog.Builder(this)
+        val dialog = DividerAlertDialogBuilder(this)
             .setTitle(titleRes)
             .setMessage(messageRes)
             .setPositiveButton(R.string.retry) { _, _ ->

@@ -56,6 +56,9 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 4. Caregiver screen: long-press the **top-left corner for 3 seconds**. It opens
    on “Einstellungen”; appointments are managed on the separate “Termine” page.
+   Each caregiver page starts with a breadcrumb (“← Hauptbildschirm /
+   Einstellungen …”); “Hauptbildschirm” returns to the clock, an ancestor crumb
+   returns to that page, and the current page is the bold last segment.
    Appointments have a short title, a spoken sentence, date, time and duration
    (15–120 min). They can be one-time, daily, or weekly on the weekday of the
    first occurrence. The pencil edits a whole appointment or series, the
@@ -63,9 +66,9 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
    many), and the bin deletes.
    “Stimme” selects an offline voice for the chosen language and sets the
    speaking rate. “Gesprochener Text” edits the greeting, date, time,
-   appointment, no-appointment, and unreadable-appointment sentences; the
-   placeholder button inserts values such as `$when` or `$date`, and “Anhören”
-   previews the result. “Sprache” changes the language.
+   appointment, no-appointment, and unreadable-appointment sentences; each
+   sentence has a plus icon to insert values such as `$when` or `$date` and a
+   speaker icon to preview that sentence. “Sprache” changes the language.
    “Standardbild” picks the picture shown when no appointment has its own; each
    appointment can pick a different bundled picture in its editor.
 

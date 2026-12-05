@@ -276,4 +276,26 @@ class AdminPresentationTest {
         assertEquals(KioskUiMode.SHOW_REENABLE, KioskUiState.from(true, true))
         assertEquals(KioskUiMode.SHOW_END, KioskUiState.from(true, false))
     }
+
+    @Test
+    fun `breadcrumb trails follow the page hierarchy`() {
+        assertEquals(
+            listOf(AdminCrumb.HOME, AdminCrumb.SETTINGS),
+            AdminBreadcrumb.trail(AdminPage.SETTINGS)
+        )
+        assertEquals(
+            listOf(AdminCrumb.HOME, AdminCrumb.SETTINGS, AdminCrumb.APPOINTMENTS),
+            AdminBreadcrumb.trail(AdminPage.APPOINTMENTS)
+        )
+        assertEquals(
+            listOf(AdminCrumb.HOME, AdminCrumb.SETTINGS, AdminCrumb.SPOKEN_TEXT),
+            AdminBreadcrumb.trail(AdminPage.SPOKEN_TEXT)
+        )
+
+        AdminPage.entries.forEach { page ->
+            val trail = AdminBreadcrumb.trail(page)
+            assertEquals(AdminCrumb.HOME, trail.first())
+            assertEquals(AdminCrumb.valueOf(page.name), trail.last())
+        }
+    }
 }

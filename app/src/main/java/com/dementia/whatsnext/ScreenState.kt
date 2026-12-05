@@ -18,6 +18,23 @@ data class AdminScreenState(
     }
 }
 
+/** Caregiver pages that carry a breadcrumb header. */
+enum class AdminPage { SETTINGS, APPOINTMENTS, SPOKEN_TEXT }
+
+/** One step in the caregiver breadcrumb; HOME is the patient screen. */
+enum class AdminCrumb { HOME, SETTINGS, APPOINTMENTS, SPOKEN_TEXT }
+
+object AdminBreadcrumb {
+    fun trail(page: AdminPage): List<AdminCrumb> = when (page) {
+        AdminPage.SETTINGS ->
+            listOf(AdminCrumb.HOME, AdminCrumb.SETTINGS)
+        AdminPage.APPOINTMENTS ->
+            listOf(AdminCrumb.HOME, AdminCrumb.SETTINGS, AdminCrumb.APPOINTMENTS)
+        AdminPage.SPOKEN_TEXT ->
+            listOf(AdminCrumb.HOME, AdminCrumb.SETTINGS, AdminCrumb.SPOKEN_TEXT)
+    }
+}
+
 enum class KioskUiMode { HIDDEN, SHOW_REENABLE, SHOW_END }
 
 object KioskUiState {

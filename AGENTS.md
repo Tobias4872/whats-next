@@ -246,15 +246,22 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - **Caregiver navigation:** `Einstellungen` is the entry screen. The variable
   appointment list lives on its own `Termine` subpage and the spoken sentences on
   their own `Gesprochener Text` subpage, not on the settings page. Keep the
-  settings order and the back buttons (“Zurück zum Hauptschirm”, “Zurück zu
-  Einstellungen”); hardware Back follows the same path. Back buttons use the
-  outlined `backButton` style with an arrow, not the filled action button style,
-  so they read as navigation rather than another setting.
+  settings order. Every page starts with a breadcrumb:
+  “← Hauptbildschirm / Einstellungen [/ Termine | / Gesprochener Text]”.
+  “Hauptbildschirm” finishes the caregiver activity and returns to the clock;
+  “Einstellungen” returns to the settings page; the current page is the bold,
+  non-clickable last crumb. The breadcrumb scrolls with the page content (it is
+  not sticky). Hardware Back still goes up one level (subpage → Einstellungen,
+  Einstellungen → main screen).
 - **Settings are rows, not buttons.** The settings page is a list of tappable
   rows (bold label, muted current value, chevron), at least 72 dp high, not a
   column of filled buttons. Use the `space_*` dimens for the caregiver screen
   and keep the filled accent style for actions that open a dialog or switch
   page; secondary actions use the outlined style.
+- **Dialogs share a header.** Build app dialogs with
+  `DividerAlertDialogBuilder`, not `AlertDialog.Builder`, so every title is
+  followed by a 1 dp `day_divider` before the content. Platform date and time
+  pickers keep their native header.
 - **Palette:** all colours live in `res/values/colors.xml`; use `R.color.*`.
   Do not hardcode hex in Kotlin. `PaletteContrastTest` enforces the floors:
   3:1 between the picture frame and the clock text and what is behind them,

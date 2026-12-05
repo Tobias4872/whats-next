@@ -155,17 +155,6 @@ internal object SpokenTemplateStore {
         return false
     }
 
-    fun reset(context: Context): Boolean {
-        val prefs = prefs(context)
-        val previous = snapshot(prefs)
-        val editor = prefs.edit()
-        SpokenTemplateKey.entries.forEach { editor.remove(it.storageKey) }
-        if (editor.commit()) return true
-        restore(prefs, previous)
-        Log.e(TAG, "could not reset spoken templates")
-        return false
-    }
-
     private fun storedOrDefault(
         prefs: SharedPreferences,
         key: SpokenTemplateKey,

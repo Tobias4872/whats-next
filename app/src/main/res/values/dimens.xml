@@ -10,5 +10,6 @@
     <!-- Minimum sizes; they double as touch targets. -->
     <dimen name="settings_row_min_height">72dp</dimen>
     <dimen name="action_button_height">56dp</dimen>
+    <dimen name="breadcrumb_min_height">48dp</dimen>
     <dimen name="icon_action_size">56dp</dimen>
 </resources>

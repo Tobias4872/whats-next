@@ -28,12 +28,12 @@
     <string name="settings_display">Display</string>
     <string name="settings_language">Language</string>
     <string name="settings_appointments">Appointments</string>
+    <string name="breadcrumb_home">Main screen</string>
+    <string name="breadcrumb_home_description">Back to main screen</string>
+    <string name="breadcrumb_separator">/</string>
     <string name="display_summary_short">Night %1$s–%2$s · Day %3$s · Night %4$d %%</string>
     <string name="voice_summary_short">%1$s · %2$d %%</string>
-    <string name="back_to_main">Back to main screen</string>
     <string name="button_image">Default image</string>
-    <string name="settings_appointments_title">Settings / Appointments</string>
-    <string name="back_to_settings">Back to settings</string>
     <string name="new_appointment">New appointment</string>
 
     <!-- Kiosk -->
@@ -79,7 +79,7 @@
     <string name="night_until">until</string>
     <string name="night_same_hint">Start and end must be different</string>
     <string name="day_brightness">Daytime brightness</string>
-    <string name="automatic_device_checkbox">Automatic, like the device</string>
+    <string name="automatic_device_value">Automatic, like the device</string>
     <string name="day_too_dark">Very dark for daytime</string>
     <string name="night_brightness">Night brightness</string>
     <string name="display_title">Display</string>
@@ -119,22 +119,18 @@
     <string name="appointment_image">Image</string>
     <string name="appointment_image_standard">Default image</string>
     <string name="placeholders">Placeholders</string>
+    <string name="placeholder_example">(e.g. %1$s)</string>
     <string name="insert_placeholder">Insert placeholder</string>
     <string name="template_invalid_placeholder">Unknown placeholder: %1$s</string>
     <string name="template_too_long">The sentence is too long (maximum %1$d characters).</string>
     <string name="template_save_error">The spoken text could not be saved. Please try again.</string>
     <string name="template_saved">Saved</string>
     <string name="template_all_empty">At least one spoken sentence must remain.</string>
-    <string name="template_reset">Reset to default</string>
-    <string name="template_reset_title">Reset spoken text?</string>
-    <string name="template_reset_message">All spoken sentences will be reset to the default for this language.</string>
-    <string name="template_reset_done">Spoken text reset</string>
-    <string name="template_reset_error">The spoken text could not be reset.</string>
+    <string name="template_empty_line">This sentence is empty.</string>
 
     <!-- Spoken text screen -->
     <string name="spoken_text_title">Spoken text</string>
-    <string name="spoken_text_intro">These are the sentences the person hears. Placeholders such as $date or $when are filled when spoken. Use “Listen” to check the result.</string>
-    <string name="spoken_text_preview">Listen</string>
+    <string name="spoken_text_intro">These are the sentences the person hears. Placeholders such as $date or $when are filled when spoken. The plus icon next to a sentence inserts a placeholder; the speaker icon plays the sentence with example values.</string>
     <string name="spoken_text_save">Save</string>
     <string name="spoken_preview_title">dinner is served</string>
     <string name="template_salutation_label">Greeting</string>
