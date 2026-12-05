@@ -25,13 +25,13 @@
 
     <!-- Caregiver settings -->
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_display">Anzeige</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_appointments">Termine</string>
+    <string name="display_summary_short">Nachtruhe %1$s–%2$s · Tag %3$s · Nacht %4$d %%</string>
+    <string name="voice_summary_short">%1$s · %2$d %%</string>
     <string name="back_to_main">Zurück zum Hauptschirm</string>
-    <string name="display_adjust">Anzeige anpassen</string>
-    <string name="voice_adjust">Stimme anpassen</string>
-    <string name="language_adjust">Sprache / Language</string>
-    <string name="spoken_text_adjust">Gesprochenen Text anpassen</string>
     <string name="button_image">Standardbild</string>
-    <string name="appointments_edit">Termine bearbeiten</string>
     <string name="settings_appointments_title">Einstellungen / Termine</string>
     <string name="back_to_settings">Zurück zu Einstellungen</string>
     <string name="new_appointment">Neuer Termin</string>
@@ -45,15 +45,10 @@
     <string name="kiosk_end_error">Kiosk konnte nicht beendet werden. Bitte erneut versuchen.</string>
 
     <!-- Settings summaries -->
-    <string name="display_summary">Nachtruhe: %1$s bis %2$s\nHelligkeit: Tag %3$s, Nacht %4$d %% — %5$s</string>
     <string name="automatic_device">automatisch wie das Gerät</string>
     <string name="brightness_value">%1$d %% — %2$s</string>
-    <string name="voice_summary">Stimme: %1$s, %2$d %%</string>
     <string name="automatic">Automatisch</string>
     <string name="automatic_recommended">Automatisch (empfohlen)</string>
-    <string name="button_image_summary">Standardbild: %1$s</string>
-    <string name="language_summary">Sprache: %1$s</string>
-    <string name="spoken_text_summary">Gesprochener Text: %1$s</string>
     <string name="spoken_text_default">Standard</string>
     <string name="spoken_text_customized_count">%1$d von %2$d Sätzen angepasst</string>
     <string name="appointments_unreadable_short">Termine konnten nicht gelesen werden.</string>

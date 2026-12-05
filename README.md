@@ -61,11 +61,11 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
    first occurrence. The pencil edits a whole appointment or series, the
    calendar icon manages skipped dates for recurring series (its badge shows how
    many), and the bin deletes.
-   “Stimme anpassen” selects an offline voice for the chosen language and sets
-   the speaking rate. “Gesprochenen Text anpassen” edits the greeting, date,
-   time, appointment, no-appointment, and unreadable-appointment sentences; the
+   “Stimme” selects an offline voice for the chosen language and sets the
+   speaking rate. “Gesprochener Text” edits the greeting, date, time,
+   appointment, no-appointment, and unreadable-appointment sentences; the
    placeholder button inserts values such as `$when` or `$date`, and “Anhören”
-   previews the result. “Sprache / Language” changes the language.
+   previews the result. “Sprache” changes the language.
    “Standardbild” picks the picture shown when no appointment has its own; each
    appointment can pick a different bundled picture in its editor.
 

@@ -39,7 +39,7 @@ adb logcat -s WhatsNext
       English, including the clock date and the time-of-day label.
 
 ### LANG-2 — Change language later
-- [ ] Open the caregiver screen and choose “Sprache / Language”.
+- [ ] Open the caregiver screen and tap the “Sprache” row.
 - [ ] Change the language; a warning explains that already-written spoken text
       stays in the old language.
 - [ ] Confirm; the caregiver UI switches immediately after the activity
@@ -95,8 +95,8 @@ This needs a TTS engine that never calls back; it is not always reproducible.
 - [ ] Choose “Erneut prüfen”; the activity recreates and speech works again.
 
 ### TTS-7 — Voice and rate settings
-- [ ] Wait for TTS to initialize, then open the caregiver screen and choose
-      “Stimme anpassen” / “Adjust voice”.
+- [ ] Wait for TTS to initialize, then open the caregiver screen and tap the
+      “Stimme” / “Voice” row.
 - [ ] The voice list contains “Automatisch” plus only installed offline voices
       for the chosen language.
 - [ ] Select a voice and 70 % rate; choose “Anhören”. The preview uses that voice
@@ -239,20 +239,21 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] The first control is “Zurück zum Hauptschirm”, shown as a left-aligned
       outlined button with a back arrow, distinct from the filled action
       buttons.
-- [ ] The order is: display summary, “Anzeige anpassen”, voice summary,
-      “Stimme anpassen”, language summary, “Sprache / Language”, spoken-text
-      summary, “Gesprochenen Text anpassen”, picture summary, “Standardbild”,
-      appointment summary, “Termine bearbeiten”.
-- [ ] The display summary has a visible small gap between the night and
-      brightness lines.
-- [ ] The appointment summary counts one-time, daily, and weekly appointments;
+- [ ] The page is a list of tappable rows, each with a bold label, a muted
+      current value and a “›” chevron: “Anzeige”, “Stimme”, “Sprache”,
+      “Gesprochener Text”, “Standardbild”, “Termine”.
+- [ ] Each row is at least 72 dp high; the whole row is the touch target and
+      TalkBack reads the label plus the current value.
+- [ ] The “Anzeige” row summarises the night window, the day brightness and the
+      night brightness on one line.
+- [ ] The “Termine” row summary counts one-time, daily, and weekly appointments;
       with no appointments it says “Keine Termine”.
-- [ ] With device-owner kiosk enabled, the kiosk controls appear after
-      “Termine bearbeiten”.
+- [ ] With device-owner kiosk enabled, the kiosk controls appear after the
+      settings rows.
 - [ ] “Zurück zum Hauptschirm” returns to the main screen without changes.
 
 ### ADMIN-2 — Appointments subpage
-- [ ] Choose “Termine bearbeiten”; the subpage header is
+- [ ] Tap the “Termine” row; the subpage header is
       “Einstellungen / Termine” and the first control is “Zurück zu
       Einstellungen”, using the same outlined back style.
 - [ ] The appointment list is below the back button; “Neuer Termin” is below the
@@ -272,7 +273,7 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       list updates after saving.
 - [ ] Delete an appointment and a series after confirming; both disappear.
 - [ ] “Zurück zu Einstellungen” and the hardware Back button return to settings;
-      the appointment summary reflects the change.
+      the “Termine” row summary reflects the change.
 
 ### ADMIN-3 — Exceptions UI
 - [ ] A daily/weekly row shows the active calendar icon; a one-time row shows
@@ -303,9 +304,9 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Repeat with dark mode and, if available, a multi-window resize.
 
 ### ADMIN-6 — Night schedule and brightness
-- [ ] The caregiver screen shows `Nachtruhe: 22:00 bis 07:00` and
-      `Helligkeit: Tag automatisch wie das Gerät, Nacht 15 % — dunkel`.
-- [ ] “Anzeige anpassen”, set “Nachtruhe von” to the current quarter hour, save,
+- [ ] The “Anzeige” row reads `Nachtruhe 22:00–07:00 · Tag automatisch wie das
+      Gerät · Nacht 15 %`.
+- [ ] Open the “Anzeige” dialog, set “Nachtruhe von” to the current quarter hour, save,
       “Zurück”: the clock switches to the night palette and dims within a
       second.
 - [ ] Reopen the screen and set the same hour for “bis”; the hint appears and
@@ -320,8 +321,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] `adb logcat -s WhatsNext` shows `display settings DisplaySettings(…)`.
 
 ### ADMIN-7 — Default picture and per-appointment picture
-- [ ] The caregiver screen shows `Standardbild: Kalender`.
-- [ ] Open “Standardbild”; the dialog lists the bundled pictures (“Kalender”,
+- [ ] The “Standardbild” row shows `Kalender`.
+- [ ] Tap the “Standardbild” row; the dialog lists the bundled pictures (“Kalender”,
       “Frühstück”, “Mittagessen”, “Abendessen”, “Lesen”, “Singen”, “Fußpflege”,
       “Friseur”, “Blauer Vogel”, “Rote Rosen”) and shows a preview for the
       selected picture.
@@ -345,7 +346,7 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       `button image 'red_roses'` after the respective default save.
 
 ### ADMIN-8 — Spoken text editor
-- [ ] Open “Gesprochenen Text anpassen”; the seven fields show the language
+- [ ] Tap the “Gesprochener Text” row; the seven fields show the language
       defaults.
 - [ ] Change the greeting to “Hallo Mama, hallo Papa.”; save; return to the clock
       and tap. The new greeting is spoken first.
@@ -376,7 +377,7 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 Only if an old pre-`duration` APK is available:
 - [ ] Install the old APK and add an appointment.
 - [ ] Install the new APK with `adb install -r`.
-- [ ] Open “Einstellungen” → “Termine bearbeiten”.
+- [ ] Open “Einstellungen” → “Termine”.
 
 Expected:
 - [ ] The app reports unreadable stored appointments and does not overwrite
@@ -391,7 +392,7 @@ Expected:
 Only if an APK with required `duration` but without recurrence is available:
 - [ ] Install the older APK and add a one-time appointment.
 - [ ] Install the new APK with `adb install -r`.
-- [ ] Open “Einstellungen” → “Termine bearbeiten”; the appointment is readable
+- [ ] Open “Einstellungen” → “Termine”; the appointment is readable
       with its original date and time.
 - [ ] Add a daily and a weekly series; both save and appear in the list.
 - [ ] No existing appointment was changed or lost.

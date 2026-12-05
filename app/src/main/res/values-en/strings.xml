@@ -25,13 +25,13 @@
 
     <!-- Caregiver settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_display">Display</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_appointments">Appointments</string>
+    <string name="display_summary_short">Night %1$s–%2$s · Day %3$s · Night %4$d %%</string>
+    <string name="voice_summary_short">%1$s · %2$d %%</string>
     <string name="back_to_main">Back to main screen</string>
-    <string name="display_adjust">Adjust display</string>
-    <string name="voice_adjust">Adjust voice</string>
-    <string name="language_adjust">Language / Sprache</string>
-    <string name="spoken_text_adjust">Adjust spoken text</string>
     <string name="button_image">Default image</string>
-    <string name="appointments_edit">Edit appointments</string>
     <string name="settings_appointments_title">Settings / Appointments</string>
     <string name="back_to_settings">Back to settings</string>
     <string name="new_appointment">New appointment</string>
@@ -45,15 +45,10 @@
     <string name="kiosk_end_error">Kiosk could not be ended. Please try again.</string>
 
     <!-- Settings summaries -->
-    <string name="display_summary">Night mode: %1$s to %2$s\nBrightness: day %3$s, night %4$d %% — %5$s</string>
     <string name="automatic_device">automatic, like the device</string>
     <string name="brightness_value">%1$d %% — %2$s</string>
-    <string name="voice_summary">Voice: %1$s, %2$d %%</string>
     <string name="automatic">Automatic</string>
     <string name="automatic_recommended">Automatic (recommended)</string>
-    <string name="button_image_summary">Default image: %1$s</string>
-    <string name="language_summary">Language: %1$s</string>
-    <string name="spoken_text_summary">Spoken text: %1$s</string>
     <string name="spoken_text_default">Default</string>
     <string name="spoken_text_customized_count">%1$d of %2$d sentences customized</string>
     <string name="appointments_unreadable_short">Appointments could not be read.</string>

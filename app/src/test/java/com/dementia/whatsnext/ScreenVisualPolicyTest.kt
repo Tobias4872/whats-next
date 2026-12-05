@@ -134,7 +134,7 @@ class ScreenVisualPolicyTest {
         val imageId = ScreenVisualPolicy.resolve(
             plan = plan(
                 appointment = appointment(
-                    imageId = "friseur",
+                    imageId = "hair_dresser",
                     start = LocalDateTime.of(2026, 12, 6, 9, 0)
                 ),
                 now = LocalDateTime.of(2026, 12, 5, 19, 0),

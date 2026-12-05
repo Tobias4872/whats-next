@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing scale for the caregiver screen. Keep layout code on this grid. -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">16dp</dimen>
+    <dimen name="space_l">24dp</dimen>
+    <dimen name="space_xl">32dp</dimen>
+
+    <!-- Minimum sizes; they double as touch targets. -->
+    <dimen name="settings_row_min_height">72dp</dimen>
+    <dimen name="action_button_height">56dp</dimen>
+    <dimen name="icon_action_size">56dp</dimen>
+</resources>

@@ -54,7 +54,7 @@ class PaletteContrastTest {
             "reading",
             "sing",
             "footcare",
-            "friseur",
+            "hair_dresser",
             "blue_bird",
             "red_roses",
             "night_calendar"

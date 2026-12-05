@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
@@ -47,12 +49,12 @@ class AdminActivity : Activity() {
     private lateinit var appointmentsScreen: View
     private lateinit var spokenScreen: View
     private lateinit var appointmentsScroll: ScrollView
-    private var displaySummary: TextView? = null
-    private var speechSummary: TextView? = null
-    private var buttonImageSummary: TextView? = null
-    private var appointmentSummary: TextView? = null
-    private var languageSummary: TextView? = null
-    private var spokenTextSummary: TextView? = null
+    private var displayRow: SettingsRow? = null
+    private var speechRow: SettingsRow? = null
+    private var languageRow: SettingsRow? = null
+    private var spokenTextRow: SettingsRow? = null
+    private var buttonImageRow: SettingsRow? = null
+    private var appointmentRow: SettingsRow? = null
     private lateinit var pack: LanguagePack
     private lateinit var templates: SpokenTemplates
     private val templateFields = mutableMapOf<SpokenTemplateKey, EditText>()
@@ -198,58 +200,99 @@ class AdminActivity : Activity() {
         root.addView(header(getString(R.string.settings_title)))
         root.addView(backButton(getString(R.string.back_to_main)) { finish() })
 
-        displaySummary = TextView(this).apply {
-            setTextColor(getColor(R.color.day_muted))
-            textSize = 18f
-            setPadding(0, dp(20), 0, 0)
-            setLineSpacing(dp(4).toFloat(), 1f)
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dimen(R.dimen.space_s) }
         }
-        root.addView(displaySummary)
-        root.addView(button(getString(R.string.display_adjust)) { showDisplayDialog() })
+        root.addView(list)
 
-        speechSummary = TextView(this).apply {
-            setTextColor(getColor(R.color.day_muted))
-            textSize = 18f
-            setPadding(0, dp(20), 0, 0)
+        displayRow = addSettingsRow(list, getString(R.string.settings_display)) {
+            showDisplayDialog()
         }
-        root.addView(speechSummary)
-        root.addView(button(getString(R.string.voice_adjust)) { showSpeechDialog() })
-
-        languageSummary = TextView(this).apply {
-            setTextColor(getColor(R.color.day_muted))
-            textSize = 18f
-            setPadding(0, dp(20), 0, 0)
+        speechRow = addSettingsRow(list, getString(R.string.voice_title)) {
+            showSpeechDialog()
         }
-        root.addView(languageSummary)
-        root.addView(button(getString(R.string.language_adjust)) { showLanguageDialog() })
-
-        spokenTextSummary = TextView(this).apply {
-            setTextColor(getColor(R.color.day_muted))
-            textSize = 18f
-            setPadding(0, dp(20), 0, 0)
+        languageRow = addSettingsRow(list, getString(R.string.settings_language)) {
+            showLanguageDialog()
         }
-        root.addView(spokenTextSummary)
-        root.addView(button(getString(R.string.spoken_text_adjust)) { showSpokenText() })
-
-        buttonImageSummary = TextView(this).apply {
-            setTextColor(getColor(R.color.day_muted))
-            textSize = 18f
-            setPadding(0, dp(20), 0, 0)
+        spokenTextRow = addSettingsRow(list, getString(R.string.spoken_text_title)) {
+            showSpokenText()
         }
-        root.addView(buttonImageSummary)
-        root.addView(button(getString(R.string.button_image)) { showButtonImageDialog() })
-
-        appointmentSummary = TextView(this).apply {
-            setTextColor(getColor(R.color.day_muted))
-            textSize = 18f
-            setPadding(0, dp(20), 0, 0)
+        buttonImageRow = addSettingsRow(list, getString(R.string.button_image)) {
+            showButtonImageDialog()
         }
-        root.addView(appointmentSummary)
-        root.addView(button(getString(R.string.appointments_edit)) { showAppointments() })
+        appointmentRow = addSettingsRow(list, getString(R.string.settings_appointments)) {
+            showAppointments()
+        }
 
         addKioskControls(root)
         return scroll
     }
+
+    /**
+     * One tappable settings entry: a bold label, a muted current value and a
+     * chevron. The whole row is the touch target and the accessibility node, so
+     * the summary is repeated in its content description.
+     */
+    private fun addSettingsRow(
+        parent: LinearLayout,
+        label: CharSequence,
+        onClick: () -> Unit
+    ): SettingsRow {
+        if (parent.childCount > 0) parent.addView(divider())
+        val row = settingsRow(label, onClick)
+        parent.addView(row.root)
+        return row
+    }
+
+    private fun settingsRow(label: CharSequence, onClick: () -> Unit): SettingsRow {
+        val summary = TextView(this).apply {
+            textSize = 16f
+            setTextColor(getColor(R.color.day_muted))
+            setPadding(0, dimen(R.dimen.space_xs), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(this@AdminActivity).apply {
+                text = label
+                textSize = 20f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(getColor(R.color.day_foreground))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+            addView(summary)
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dimen(R.dimen.settings_row_min_height)
+            setPadding(0, dimen(R.dimen.space_m), 0, dimen(R.dimen.space_m))
+            isClickable = true
+            isFocusable = true
+            background = rowBackground()
+            contentDescription = label
+        }
+        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 28f
+            setTextColor(getColor(R.color.day_muted))
+            setPadding(dimen(R.dimen.space_s), 0, 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        row.setOnClickListener { onClick() }
+        return SettingsRow(row, summary, label)
+    }
+
+    private fun divider(): View =
+        View(this).apply {
+            setBackgroundColor(getColor(R.color.day_divider))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+        }
 
     private fun buildAppointmentsScreen(): View {
         val scroll = ScrollView(this)
@@ -273,7 +316,12 @@ class AdminActivity : Activity() {
     private fun screenRoot(): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(32), dp(24), dp(32), dp(24))
+            setPadding(
+                dimen(R.dimen.space_xl),
+                dimen(R.dimen.space_l),
+                dimen(R.dimen.space_xl),
+                dimen(R.dimen.space_l)
+            )
             setBackgroundColor(getColor(R.color.day_background))
         }
 
@@ -282,7 +330,7 @@ class AdminActivity : Activity() {
             this.text = text
             textSize = 30f
             setTextColor(getColor(R.color.day_foreground))
-            setPadding(0, 0, 0, dp(16))
+            setPadding(0, 0, 0, dimen(R.dimen.space_m))
         }
 
     private fun showSettings() {
@@ -306,11 +354,7 @@ class AdminActivity : Activity() {
     }
 
     private fun renderLanguageSummary() {
-        val current = AppLanguageResolver.effective(this)
-        languageSummary?.text = getString(
-            R.string.language_summary,
-            languageLabel(current)
-        )
+        languageRow?.setSummary(languageLabel(AppLanguageResolver.effective(this)))
     }
 
     private fun languageLabel(language: AppLanguage): String = when (language) {
@@ -364,7 +408,7 @@ class AdminActivity : Activity() {
                 SpokenTemplateKey.entries.size
             )
         }
-        spokenTextSummary?.text = getString(R.string.spoken_text_summary, text)
+        spokenTextRow?.setSummary(text)
     }
 
     private fun buildSpokenTextScreen(): View {
@@ -382,7 +426,7 @@ class AdminActivity : Activity() {
             setPadding(0, dp(8), 0, dp(8))
         })
 
-        root.addView(button(getString(R.string.insert_placeholder)) {
+        root.addView(outlineButton(getString(R.string.insert_placeholder)) {
             val target = focusedTemplateField ?: templateFields.values.firstOrNull()
             if (target != null) showPlaceholderPicker(target)
         })
@@ -432,7 +476,9 @@ class AdminActivity : Activity() {
         })
 
         root.addView(button(getString(R.string.spoken_text_save)) { saveSpokenText() })
-        root.addView(button(getString(R.string.template_reset)) { confirmResetSpokenText() })
+        root.addView(outlineButton(getString(R.string.template_reset)) {
+            confirmResetSpokenText()
+        })
         return scroll
     }
 
@@ -524,49 +570,135 @@ class AdminActivity : Activity() {
         ) {
             KioskUiMode.HIDDEN -> Unit
 
-            KioskUiMode.SHOW_REENABLE -> root.addView(button(getString(R.string.kiosk_reenable)) {
-                if (!KioskController.setDisabled(this, false)) {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.kiosk_enable_error),
-                        Toast.LENGTH_LONG
-                    ).show()
-                } else if (KioskController.enable(this)) {
-                    Toast.makeText(this, getString(R.string.kiosk_enabled), Toast.LENGTH_SHORT).show()
-                    finish()
-                } else {
-                    KioskController.disable(this)
-                    Toast.makeText(
-                        this,
-                        getString(R.string.kiosk_enable_error),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            })
+            KioskUiMode.SHOW_REENABLE -> {
+                root.addView(divider())
+                root.addView(button(getString(R.string.kiosk_reenable)) {
+                    if (!KioskController.setDisabled(this, false)) {
+                        Toast.makeText(
+                            this,
+                            getString(R.string.kiosk_enable_error),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else if (KioskController.enable(this)) {
+                        Toast.makeText(this, getString(R.string.kiosk_enabled), Toast.LENGTH_SHORT)
+                            .show()
+                        finish()
+                    } else {
+                        KioskController.disable(this)
+                        Toast.makeText(
+                            this,
+                            getString(R.string.kiosk_enable_error),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                })
+            }
 
-            KioskUiMode.SHOW_END -> root.addView(button(getString(R.string.kiosk_end)) {
-                if (KioskController.disable(this)) {
-                    Toast.makeText(this, getString(R.string.kiosk_ended), Toast.LENGTH_SHORT).show()
-                    finishAffinity()
-                } else {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.kiosk_end_error),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            })
+            KioskUiMode.SHOW_END -> {
+                root.addView(divider())
+                root.addView(dangerButton(getString(R.string.kiosk_end)) {
+                    if (KioskController.disable(this)) {
+                        Toast.makeText(this, getString(R.string.kiosk_ended), Toast.LENGTH_SHORT)
+                            .show()
+                        finishAffinity()
+                    } else {
+                        Toast.makeText(
+                            this,
+                            getString(R.string.kiosk_end_error),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                })
+            }
         }
     }
 
     private fun button(label: String, onClick: () -> Unit): Button =
+        filledButton(label, R.color.accent, R.color.accent_pressed, onClick)
+
+    /** Destructive action (reset data, end kiosk); never green. */
+    private fun dangerButton(label: String, onClick: () -> Unit): Button =
+        filledButton(label, R.color.delete, R.color.delete_pressed, onClick)
+
+    private fun filledButton(
+        label: String,
+        normalColor: Int,
+        pressedColor: Int,
+        onClick: () -> Unit
+    ): Button =
         Button(this).apply {
             text = label
+            isAllCaps = false
+            textSize = 18f
+            setTextColor(getColor(R.color.button_label))
+            backgroundTintList = null
+            background = actionButtonBackground(
+                getColor(normalColor),
+                getColor(pressedColor)
+            )
+            minHeight = dimen(R.dimen.action_button_height)
+            stateListAnimator = null
+            setPadding(
+                dimen(R.dimen.space_m),
+                dimen(R.dimen.space_s),
+                dimen(R.dimen.space_m),
+                dimen(R.dimen.space_s)
+            )
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12) }
+            ).apply { topMargin = dimen(R.dimen.space_s) }
             setOnClickListener { onClick() }
+        }
+
+    /** Secondary action: outlined like the back control, but without an arrow. */
+    private fun outlineButton(label: String, onClick: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            isAllCaps = false
+            textSize = 18f
+            setTextColor(getColor(R.color.accent))
+            backgroundTintList = null
+            setBackgroundResource(R.drawable.back_button_background)
+            minHeight = dimen(R.dimen.action_button_height)
+            stateListAnimator = null
+            setPadding(
+                dimen(R.dimen.space_m),
+                dimen(R.dimen.space_s),
+                dimen(R.dimen.space_m),
+                dimen(R.dimen.space_s)
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dimen(R.dimen.space_s) }
+            setOnClickListener { onClick() }
+        }
+
+    private fun actionButtonBackground(
+        normal: Int = getColor(R.color.accent),
+        pressed: Int = getColor(R.color.accent_pressed)
+    ): Drawable {
+        val radius = dp(12).toFloat()
+
+        fun rounded(color: Int): GradientDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(color)
+        }
+
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), rounded(pressed))
+            addState(intArrayOf(), rounded(normal))
+        }
+    }
+
+    private fun appointmentRowBackground(): Drawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(12).toFloat()
+            setColor(getColor(R.color.day_surface))
+            setStroke(dp(1), getColor(R.color.day_surface_stroke))
         }
 
     /**
@@ -580,14 +712,21 @@ class AdminActivity : Activity() {
             setAllCaps(false)
             setTextColor(getColor(R.color.accent))
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(8), dp(20), dp(8))
-            compoundDrawablePadding = dp(8)
+            minHeight = dimen(R.dimen.action_button_height)
+            setPadding(
+                dimen(R.dimen.space_m),
+                dimen(R.dimen.space_s),
+                dimen(R.dimen.space_l),
+                dimen(R.dimen.space_s)
+            )
+            stateListAnimator = null
+            compoundDrawablePadding = dimen(R.dimen.space_s)
             setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_back, 0, 0, 0)
             setBackgroundResource(R.drawable.back_button_background)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12) }
+            ).apply { topMargin = dimen(R.dimen.space_s) }
             setOnClickListener { onClick() }
         }
 
@@ -602,13 +741,14 @@ class AdminActivity : Activity() {
                 )
             }
             ?: getString(R.string.automatic_device)
-        displaySummary?.text = getString(
-            R.string.display_summary,
-            quarterHourLabel(settings.night.startMinutes),
-            quarterHourLabel(settings.night.endMinutes),
-            day,
-            settings.nightBrightnessPercent,
-            NightMode.brightnessWord(settings.nightBrightnessPercent, pack)
+        displayRow?.setSummary(
+            getString(
+                R.string.display_summary_short,
+                quarterHourLabel(settings.night.startMinutes),
+                quarterHourLabel(settings.night.endMinutes),
+                day,
+                settings.nightBrightnessPercent
+            )
         )
     }
 
@@ -618,10 +758,12 @@ class AdminActivity : Activity() {
             tts?.availableVoices?.firstOrNull { it.name == name }
         }
         val voiceText = voice?.let { voiceLabel(it) } ?: getString(R.string.automatic)
-        speechSummary?.text = getString(
-            R.string.voice_summary,
-            voiceText,
-            settings.ratePercent
+        speechRow?.setSummary(
+            getString(
+                R.string.voice_summary_short,
+                voiceText,
+                settings.ratePercent
+            )
         )
     }
 
@@ -786,11 +928,7 @@ class AdminActivity : Activity() {
     }
 
     private fun renderButtonImageSummary() {
-        val id = ButtonImageStore.read(this)
-        buttonImageSummary?.text = getString(
-            R.string.button_image_summary,
-            pack.buttonImageLabel(id)
-        )
+        buttonImageRow?.setSummary(pack.buttonImageLabel(ButtonImageStore.read(this)))
     }
 
     private fun renderAppointmentSummary(result: AppointmentLoadResult) {
@@ -802,7 +940,7 @@ class AdminActivity : Activity() {
             is AppointmentLoadResult.Failed ->
                 getString(R.string.appointments_unreadable_short)
         }
-        appointmentSummary?.text = summary
+        appointmentRow?.setSummary(summary)
     }
 
     /**
@@ -1146,10 +1284,10 @@ class AdminActivity : Activity() {
         enabled: Boolean = true,
         onClick: () -> Unit
     ): FrameLayout {
-        val size = dp(56)
+        val size = dimen(R.dimen.icon_action_size)
         val container = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                marginStart = dp(4)
+                marginStart = dimen(R.dimen.space_xs)
             }
             background = if (enabled) selectableBackground() else null
             contentDescription = description
@@ -1210,6 +1348,17 @@ class AdminActivity : Activity() {
         return if (resolved) getDrawable(value.resourceId) else null
     }
 
+    /** Bounded ripple for full-width settings rows. */
+    private fun rowBackground(): Drawable? {
+        val value = TypedValue()
+        val resolved = theme.resolveAttribute(
+            android.R.attr.selectableItemBackground,
+            value,
+            true
+        )
+        return if (resolved) getDrawable(value.resourceId) else null
+    }
+
     private fun refresh() {
         list.removeAllViews()
         val result = store.load()
@@ -1243,7 +1392,17 @@ class AdminActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, dp(8))
+                setPadding(
+                    dimen(R.dimen.space_m),
+                    dimen(R.dimen.space_s),
+                    dimen(R.dimen.space_s),
+                    dimen(R.dimen.space_s)
+                )
+                background = appointmentRowBackground()
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dimen(R.dimen.space_s) }
             }
 
             row.addView(TextView(this).apply {
@@ -1302,7 +1461,9 @@ class AdminActivity : Activity() {
             setTextColor(getColor(R.color.day_foreground))
             setPadding(0, dp(8), 0, dp(16))
         })
-        list.addView(button(getString(R.string.reset_appointments)) { confirmResetCorrupt() })
+        list.addView(dangerButton(getString(R.string.reset_appointments)) {
+            confirmResetCorrupt()
+        })
     }
 
     private fun confirmResetCorrupt() {
@@ -1491,16 +1652,10 @@ class AdminActivity : Activity() {
         }
         layout.addView(titleInput)
 
-        val dateButton = Button(this).apply { text = AppointmentLabels.dateLabel(date, pack) }
-        layout.addView(
-            dateButton,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12) }
-        )
+        val dateButton = outlineButton(AppointmentLabels.dateLabel(date, pack)) { }
+        layout.addView(dateButton)
 
-        val timeButton = Button(this).apply { text = AppointmentLabels.timeLabel(time, pack) }
+        val timeButton = outlineButton(AppointmentLabels.timeLabel(time, pack)) { }
         layout.addView(timeButton)
 
         addLabel(R.string.duration)
@@ -1573,9 +1728,8 @@ class AdminActivity : Activity() {
         )
         layout.addView(spokenRow)
 
-        layout.addView(Button(this).apply {
-            text = getString(R.string.insert_placeholder)
-            setOnClickListener { showPlaceholderPicker(spokenInput) }
+        layout.addView(outlineButton(getString(R.string.insert_placeholder)) {
+            showPlaceholderPicker(spokenInput)
         })
 
         addLabel(R.string.appointment_image)
@@ -1793,4 +1947,22 @@ class AdminActivity : Activity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private fun dimen(id: Int): Int = resources.getDimensionPixelSize(id)
+
+    /**
+     * One tappable settings entry. The whole row is the touch target, and its
+     * content description repeats the label plus the current value so TalkBack
+     * does not read two unrelated text nodes.
+     */
+    private class SettingsRow(
+        val root: View,
+        private val summary: TextView,
+        private val label: CharSequence
+    ) {
+        fun setSummary(text: CharSequence) {
+            summary.text = text
+            root.contentDescription = if (text.isBlank()) label else "$label, $text"
+        }
+    }
 }

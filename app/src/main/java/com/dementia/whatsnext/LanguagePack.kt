@@ -345,7 +345,7 @@ object GermanLanguagePack : BaseLanguagePack() {
         "reading" -> "Lesen"
         "sing" -> "Singen"
         "footcare" -> "Fußpflege"
-        "friseur" -> "Friseur"
+        "hair_dresser" -> "Friseur"
         "night_calendar" -> "Nachtkalender"
         else -> "Kalender"
     }
@@ -530,7 +530,7 @@ object EnglishLanguagePack : BaseLanguagePack() {
         "reading" -> "Reading"
         "sing" -> "Singing"
         "footcare" -> "Foot care"
-        "friseur" -> "Hairdresser"
+        "hair_dresser" -> "Hairdresser"
         "night_calendar" -> "Night calendar"
         else -> "Calendar"
     }

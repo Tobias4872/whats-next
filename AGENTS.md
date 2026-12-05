@@ -250,6 +250,11 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   Einstellungen”); hardware Back follows the same path. Back buttons use the
   outlined `backButton` style with an arrow, not the filled action button style,
   so they read as navigation rather than another setting.
+- **Settings are rows, not buttons.** The settings page is a list of tappable
+  rows (bold label, muted current value, chevron), at least 72 dp high, not a
+  column of filled buttons. Use the `space_*` dimens for the caregiver screen
+  and keep the filled accent style for actions that open a dialog or switch
+  page; secondary actions use the outlined style.
 - **Palette:** all colours live in `res/values/colors.xml`; use `R.color.*`.
   Do not hardcode hex in Kotlin. `PaletteContrastTest` enforces the floors:
   3:1 between the picture frame and the clock text and what is behind them,

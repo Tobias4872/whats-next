@@ -44,8 +44,8 @@ class ButtonImageCatalogTest {
         assertEquals("Singing", ButtonImageCatalog.labelFor("sing", EnglishLanguagePack))
         assertEquals("Fußpflege", ButtonImageCatalog.labelFor("footcare"))
         assertEquals("Foot care", ButtonImageCatalog.labelFor("footcare", EnglishLanguagePack))
-        assertEquals("Friseur", ButtonImageCatalog.labelFor("friseur"))
-        assertEquals("Hairdresser", ButtonImageCatalog.labelFor("friseur", EnglishLanguagePack))
+        assertEquals("Friseur", ButtonImageCatalog.labelFor("hair_dresser"))
+        assertEquals("Hairdresser", ButtonImageCatalog.labelFor("hair_dresser", EnglishLanguagePack))
     }
 
     @Test

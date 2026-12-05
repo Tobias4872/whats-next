@@ -9,9 +9,16 @@
     <!-- A disabled icon still needs to read as present, not disappear. -->
     <color name="day_disabled">#A39D95</color>
     <color name="accent">#2F6F5E</color>
+    <!-- Pressed state of filled action buttons. -->
+    <color name="accent_pressed">#245A4C</color>
+    <!-- Caregiver list surfaces: a quiet card on the warm page background. -->
+    <color name="day_surface">#FFFCF5</color>
+    <color name="day_surface_stroke">#D9CDB9</color>
+    <color name="day_divider">#E3D9C8</color>
     <!-- Label on the filled/coloured caregiver controls (e.g. the count badge). -->
     <color name="button_label">#FFFFFF</color>
     <color name="delete">#B3261E</color>
+    <color name="delete_pressed">#8C1D18</color>
     <!-- Validation text on the caregiver screen; same red as delete. -->
     <color name="warning">#B3261E</color>
     <!-- Quiet outlined back control, distinct from the filled action buttons. -->
@@ -58,10 +65,10 @@
     <color name="footcare_frame_night">#80BDB7</color>
     <color name="footcare_frame_night_pressed">#BFE3DF</color>
 
-    <color name="friseur_frame_day">#6E3355</color>
-    <color name="friseur_frame_day_pressed">#944C77</color>
-    <color name="friseur_frame_night">#C48BAF</color>
-    <color name="friseur_frame_night_pressed">#EBC2D8</color>
+    <color name="hair_dresser_frame_day">#6E3355</color>
+    <color name="hair_dresser_frame_day_pressed">#944C77</color>
+    <color name="hair_dresser_frame_night">#C48BAF</color>
+    <color name="hair_dresser_frame_night_pressed">#EBC2D8</color>
 
     <color name="reading_frame_day">#5E5A2A</color>
     <color name="reading_frame_day_pressed">#807B3E</color>
