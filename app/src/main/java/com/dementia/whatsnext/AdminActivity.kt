@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -32,6 +33,8 @@ import android.widget.Toast
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Locale
 
 private const val TAG = "WhatsNext"
 
@@ -42,11 +45,18 @@ class AdminActivity : Activity() {
     private lateinit var newAppointmentButton: Button
     private lateinit var settingsScreen: View
     private lateinit var appointmentsScreen: View
+    private lateinit var spokenScreen: View
     private lateinit var appointmentsScroll: ScrollView
     private var displaySummary: TextView? = null
     private var speechSummary: TextView? = null
     private var buttonImageSummary: TextView? = null
     private var appointmentSummary: TextView? = null
+    private var languageSummary: TextView? = null
+    private var spokenTextSummary: TextView? = null
+    private lateinit var pack: LanguagePack
+    private lateinit var templates: SpokenTemplates
+    private val templateFields = mutableMapOf<SpokenTemplateKey, EditText>()
+    private var focusedTemplateField: EditText? = null
 
     /**
      * Own engine for the caregiver screen, used only to hear a draft sentence.
@@ -56,16 +66,22 @@ class AdminActivity : Activity() {
     private var tts: TtsController? = null
     private var pendingSpeech: String? = null
 
-    private val recurrenceOptions = listOf(
-        Recurrence.ONCE to "Einmalig",
-        Recurrence.DAILY to "Täglich",
-        Recurrence.WEEKLY to "Wöchentlich"
+    private fun recurrenceOptions(): List<Pair<Recurrence, String>> = listOf(
+        Recurrence.ONCE to getString(R.string.recurrence_once),
+        Recurrence.DAILY to getString(R.string.recurrence_daily),
+        Recurrence.WEEKLY to getString(R.string.recurrence_weekly)
     )
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguageResolver.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pack = AppLanguageResolver.pack(this)
+        templates = SpokenTemplateStore.sanitized(this, pack.language)
         store = AppointmentStore(this)
-        tts = TtsController(this) { ready ->
+        tts = TtsController(this, pack) { ready ->
             runOnUiThread {
                 if (ready) {
                     pendingSpeech?.let { speakNow(it) }
@@ -81,6 +97,8 @@ class AdminActivity : Activity() {
         renderDisplaySummary()
         renderSpeechSummary()
         renderButtonImageSummary()
+        renderLanguageSummary()
+        renderSpokenTextSummary()
     }
 
     override fun onDestroy() {
@@ -93,6 +111,8 @@ class AdminActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (appointmentsScreen.visibility == View.VISIBLE) {
+            showSettings()
+        } else if (spokenScreen.visibility == View.VISIBLE) {
             showSettings()
         } else {
             finish()
@@ -143,6 +163,7 @@ class AdminActivity : Activity() {
         val container = FrameLayout(this)
         settingsScreen = buildSettingsScreen()
         appointmentsScreen = buildAppointmentsScreen()
+        spokenScreen = buildSpokenTextScreen()
         container.addView(
             settingsScreen,
             FrameLayout.LayoutParams(
@@ -157,7 +178,15 @@ class AdminActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
+        container.addView(
+            spokenScreen,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
         appointmentsScreen.visibility = View.GONE
+        spokenScreen.visibility = View.GONE
         return container
     }
 
@@ -166,8 +195,8 @@ class AdminActivity : Activity() {
         val root = screenRoot()
         scroll.addView(root)
 
-        root.addView(header("Einstellungen"))
-        root.addView(backButton("Zurück zum Hauptschirm") { finish() })
+        root.addView(header(getString(R.string.settings_title)))
+        root.addView(backButton(getString(R.string.back_to_main)) { finish() })
 
         displaySummary = TextView(this).apply {
             setTextColor(getColor(R.color.day_muted))
@@ -176,7 +205,7 @@ class AdminActivity : Activity() {
             setLineSpacing(dp(4).toFloat(), 1f)
         }
         root.addView(displaySummary)
-        root.addView(button("Anzeige anpassen") { showDisplayDialog() })
+        root.addView(button(getString(R.string.display_adjust)) { showDisplayDialog() })
 
         speechSummary = TextView(this).apply {
             setTextColor(getColor(R.color.day_muted))
@@ -184,7 +213,23 @@ class AdminActivity : Activity() {
             setPadding(0, dp(20), 0, 0)
         }
         root.addView(speechSummary)
-        root.addView(button("Sprache anpassen") { showSpeechDialog() })
+        root.addView(button(getString(R.string.voice_adjust)) { showSpeechDialog() })
+
+        languageSummary = TextView(this).apply {
+            setTextColor(getColor(R.color.day_muted))
+            textSize = 18f
+            setPadding(0, dp(20), 0, 0)
+        }
+        root.addView(languageSummary)
+        root.addView(button(getString(R.string.language_adjust)) { showLanguageDialog() })
+
+        spokenTextSummary = TextView(this).apply {
+            setTextColor(getColor(R.color.day_muted))
+            textSize = 18f
+            setPadding(0, dp(20), 0, 0)
+        }
+        root.addView(spokenTextSummary)
+        root.addView(button(getString(R.string.spoken_text_adjust)) { showSpokenText() })
 
         buttonImageSummary = TextView(this).apply {
             setTextColor(getColor(R.color.day_muted))
@@ -192,7 +237,7 @@ class AdminActivity : Activity() {
             setPadding(0, dp(20), 0, 0)
         }
         root.addView(buttonImageSummary)
-        root.addView(button("Bild für die Taste") { showButtonImageDialog() })
+        root.addView(button(getString(R.string.button_image)) { showButtonImageDialog() })
 
         appointmentSummary = TextView(this).apply {
             setTextColor(getColor(R.color.day_muted))
@@ -200,7 +245,7 @@ class AdminActivity : Activity() {
             setPadding(0, dp(20), 0, 0)
         }
         root.addView(appointmentSummary)
-        root.addView(button("Termine bearbeiten") { showAppointments() })
+        root.addView(button(getString(R.string.appointments_edit)) { showAppointments() })
 
         addKioskControls(root)
         return scroll
@@ -212,13 +257,15 @@ class AdminActivity : Activity() {
         val root = screenRoot()
         scroll.addView(root)
 
-        root.addView(header("Einstellungen / Termine"))
-        root.addView(backButton("Zurück zu Einstellungen") { showSettings() })
+        root.addView(header(getString(R.string.settings_appointments_title)))
+        root.addView(backButton(getString(R.string.back_to_settings)) { showSettings() })
 
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list)
 
-        newAppointmentButton = button("Neuer Termin") { appointmentDialog(null) }
+        newAppointmentButton = button(getString(R.string.new_appointment)) {
+            appointmentDialog(null)
+        }
         root.addView(newAppointmentButton)
         return scroll
     }
@@ -240,13 +287,232 @@ class AdminActivity : Activity() {
 
     private fun showSettings() {
         appointmentsScreen.visibility = View.GONE
+        spokenScreen.visibility = View.GONE
         settingsScreen.visibility = View.VISIBLE
     }
 
     private fun showAppointments() {
         settingsScreen.visibility = View.GONE
+        spokenScreen.visibility = View.GONE
         appointmentsScreen.visibility = View.VISIBLE
         appointmentsScroll.post { appointmentsScroll.scrollTo(0, 0) }
+    }
+
+    private fun showSpokenText() {
+        settingsScreen.visibility = View.GONE
+        appointmentsScreen.visibility = View.GONE
+        spokenScreen.visibility = View.VISIBLE
+        renderSpokenTextFields()
+    }
+
+    private fun renderLanguageSummary() {
+        val current = AppLanguageResolver.effective(this)
+        languageSummary?.text = getString(
+            R.string.language_summary,
+            languageLabel(current)
+        )
+    }
+
+    private fun languageLabel(language: AppLanguage): String = when (language) {
+        AppLanguage.GERMAN -> getString(R.string.language_german)
+        AppLanguage.ENGLISH -> getString(R.string.language_english)
+    }
+
+    private fun showLanguageDialog() {
+        val current = AppLanguageResolver.effective(this)
+        var selected = if (current == AppLanguage.GERMAN) 0 else 1
+        val options = arrayOf(
+            getString(R.string.language_german),
+            getString(R.string.language_english)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language_title)
+            .setSingleChoiceItems(options, selected) { _, which -> selected = which }
+            .setPositiveButton(R.string.save) { _, _ ->
+                val next = if (selected == 0) AppLanguage.GERMAN else AppLanguage.ENGLISH
+                if (next != current) confirmLanguageChange(next)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmLanguageChange(next: AppLanguage) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language_change_title)
+            .setMessage(R.string.language_change_message)
+            .setPositiveButton(R.string.language_change_confirm) { _, _ ->
+                if (AppLanguageStore.write(this, next)) {
+                    recreate()
+                } else {
+                    toast(getString(R.string.language_save_error))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun renderSpokenTextSummary() {
+        val customized = SpokenTemplateKey.entries.count {
+            SpokenTemplateStore.isCustomized(this, it)
+        }
+        val text = if (customized == 0) {
+            getString(R.string.spoken_text_default)
+        } else {
+            getString(
+                R.string.spoken_text_customized_count,
+                customized,
+                SpokenTemplateKey.entries.size
+            )
+        }
+        spokenTextSummary?.text = getString(R.string.spoken_text_summary, text)
+    }
+
+    private fun buildSpokenTextScreen(): View {
+        val scroll = ScrollView(this)
+        val root = screenRoot()
+        scroll.addView(root)
+
+        root.addView(header(getString(R.string.spoken_text_title)))
+        root.addView(backButton(getString(R.string.back_to_settings)) { showSettings() })
+
+        root.addView(TextView(this).apply {
+            text = getString(R.string.spoken_text_intro)
+            textSize = 18f
+            setTextColor(getColor(R.color.day_muted))
+            setPadding(0, dp(8), 0, dp(8))
+        })
+
+        root.addView(button(getString(R.string.insert_placeholder)) {
+            val target = focusedTemplateField ?: templateFields.values.firstOrNull()
+            if (target != null) showPlaceholderPicker(target)
+        })
+
+        templateFields.clear()
+        SpokenTemplateKey.entries.forEach { key ->
+            root.addView(TextView(this).apply {
+                text = getString(templateLabel(key))
+                textSize = 18f
+                setPadding(0, dp(16), 0, dp(4))
+            })
+            val field = EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                minLines = 2
+                gravity = Gravity.TOP
+                textSize = 18f
+                filters = arrayOf(
+                    InputFilter.LengthFilter(AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS)
+                )
+                setOnFocusChangeListener { _, hasFocus ->
+                    if (hasFocus) focusedTemplateField = this
+                }
+            }
+            templateFields[key] = field
+            root.addView(field)
+        }
+
+        root.addView(button(getString(R.string.spoken_text_preview)) {
+            val current = templatesFromFields() ?: return@button
+            val now = LocalDateTime.now()
+            val start = now.toLocalDate().atTime(18, 0)
+            val planned = PlannedAppointment(
+                appointment = Appointment(
+                    start = start,
+                    title = getString(R.string.spoken_preview_title),
+                    durationMinutes = 60
+                ),
+                whenKind = AppointmentWhen.AT,
+                start = start
+            )
+            val plan = AnnouncementPlan(
+                now = now.atZone(ZoneId.systemDefault()),
+                appointment = planned,
+                hadAppointmentsToday = true
+            )
+            speakTest(AnnouncementRenderer.render(plan, current, pack))
+        })
+
+        root.addView(button(getString(R.string.spoken_text_save)) { saveSpokenText() })
+        root.addView(button(getString(R.string.template_reset)) { confirmResetSpokenText() })
+        return scroll
+    }
+
+    private fun templateLabel(key: SpokenTemplateKey): Int = when (key) {
+        SpokenTemplateKey.SALUTATION -> R.string.template_salutation_label
+        SpokenTemplateKey.DATE -> R.string.template_date_label
+        SpokenTemplateKey.TIME -> R.string.template_time_label
+        SpokenTemplateKey.APPOINTMENT -> R.string.template_appointment_label
+        SpokenTemplateKey.NO_MORE_TODAY -> R.string.template_no_more_today_label
+        SpokenTemplateKey.NO_TODAY -> R.string.template_no_today_label
+        SpokenTemplateKey.UNAVAILABLE -> R.string.template_unavailable_label
+    }
+
+    private fun renderSpokenTextFields() {
+        templates = SpokenTemplateStore.sanitized(this, pack.language)
+        SpokenTemplateKey.entries.forEach { key ->
+            templateFields[key]?.setText(templates.value(key))
+        }
+    }
+
+    private fun templatesFromFields(): SpokenTemplates? {
+        var next = templates
+        for ((key, field) in templateFields) {
+            val value = field.text.toString().trim()
+            val unknown = SpokenTemplateEngine.unknownPlaceholders(value)
+            if (unknown.isNotEmpty()) {
+                toast(
+                    getString(
+                        R.string.template_invalid_placeholder,
+                        unknown.joinToString(", ")
+                    )
+                )
+                field.requestFocus()
+                return null
+            }
+            if (value.length > AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS) {
+                toast(
+                    getString(
+                        R.string.template_too_long,
+                        AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS
+                    )
+                )
+                field.requestFocus()
+                return null
+            }
+            next = next.with(key, value)
+        }
+        if (SpokenTemplateKey.entries.all { next.value(it).isBlank() }) {
+            toast(getString(R.string.template_all_empty))
+            return null
+        }
+        return next
+    }
+
+    private fun saveSpokenText() {
+        val next = templatesFromFields() ?: return
+        if (SpokenTemplateStore.write(this, pack.language, next)) {
+            templates = next
+            renderSpokenTextSummary()
+            toast(getString(R.string.template_saved))
+        } else {
+            toast(getString(R.string.template_save_error))
+        }
+    }
+
+    private fun confirmResetSpokenText() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.template_reset_title)
+            .setMessage(R.string.template_reset_message)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                if (SpokenTemplateStore.reset(this)) {
+                    renderSpokenTextFields()
+                    renderSpokenTextSummary()
+                    toast(getString(R.string.template_reset_done))
+                } else {
+                    toast(getString(R.string.template_reset_error))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun addKioskControls(root: LinearLayout) {
@@ -258,34 +524,34 @@ class AdminActivity : Activity() {
         ) {
             KioskUiMode.HIDDEN -> Unit
 
-            KioskUiMode.SHOW_REENABLE -> root.addView(button("Kiosk wieder aktivieren") {
+            KioskUiMode.SHOW_REENABLE -> root.addView(button(getString(R.string.kiosk_reenable)) {
                 if (!KioskController.setDisabled(this, false)) {
                     Toast.makeText(
                         this,
-                        "Kiosk konnte nicht aktiviert werden",
+                        getString(R.string.kiosk_enable_error),
                         Toast.LENGTH_LONG
                     ).show()
                 } else if (KioskController.enable(this)) {
-                    Toast.makeText(this, "Kiosk aktiviert", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.kiosk_enabled), Toast.LENGTH_SHORT).show()
                     finish()
                 } else {
                     KioskController.disable(this)
                     Toast.makeText(
                         this,
-                        "Kiosk konnte nicht aktiviert werden",
+                        getString(R.string.kiosk_enable_error),
                         Toast.LENGTH_LONG
                     ).show()
                 }
             })
 
-            KioskUiMode.SHOW_END -> root.addView(button("Kiosk beenden") {
+            KioskUiMode.SHOW_END -> root.addView(button(getString(R.string.kiosk_end)) {
                 if (KioskController.disable(this)) {
-                    Toast.makeText(this, "Kiosk beendet", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.kiosk_ended), Toast.LENGTH_SHORT).show()
                     finishAffinity()
                 } else {
                     Toast.makeText(
                         this,
-                        "Kiosk konnte nicht beendet werden. Bitte erneut versuchen.",
+                        getString(R.string.kiosk_end_error),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -328,21 +594,22 @@ class AdminActivity : Activity() {
     private fun renderDisplaySummary() {
         val settings = DisplaySettingsStore.read(this)
         val day = settings.dayBrightnessPercent
-            ?.let { "$it % — ${NightMode.brightnessWord(it)}" }
-            ?: "automatisch wie das Gerät"
-        displaySummary?.text = buildString {
-            append("Nachtruhe: ")
-            append(quarterHourLabel(settings.night.startMinutes))
-            append(" bis ")
-            append(quarterHourLabel(settings.night.endMinutes))
-            append('\n')
-            append("Helligkeit: Tag ")
-            append(day)
-            append(", Nacht ")
-            append(settings.nightBrightnessPercent)
-            append(" % — ")
-            append(NightMode.brightnessWord(settings.nightBrightnessPercent))
-        }
+            ?.let {
+                getString(
+                    R.string.brightness_value,
+                    it,
+                    NightMode.brightnessWord(it, pack)
+                )
+            }
+            ?: getString(R.string.automatic_device)
+        displaySummary?.text = getString(
+            R.string.display_summary,
+            quarterHourLabel(settings.night.startMinutes),
+            quarterHourLabel(settings.night.endMinutes),
+            day,
+            settings.nightBrightnessPercent,
+            NightMode.brightnessWord(settings.nightBrightnessPercent, pack)
+        )
     }
 
     private fun renderSpeechSummary() {
@@ -350,24 +617,31 @@ class AdminActivity : Activity() {
         val voice = tts?.activeVoice ?: settings.voiceName?.let { name ->
             tts?.availableVoices?.firstOrNull { it.name == name }
         }
-        val voiceText = voice?.let { voiceLabel(it) } ?: "Automatisch"
-        speechSummary?.text = "Sprache: $voiceText, ${settings.ratePercent} %"
+        val voiceText = voice?.let { voiceLabel(it) } ?: getString(R.string.automatic)
+        speechSummary?.text = getString(
+            R.string.voice_summary,
+            voiceText,
+            settings.ratePercent
+        )
     }
 
     private fun voiceLabel(voice: VoiceInfo): String {
-        val country = when (voice.country.uppercase()) {
-            "DE" -> "Deutschland"
-            "AT" -> "Österreich"
-            "CH" -> "Schweiz"
-            else -> voice.language
-        }
+        val country = pack.voiceCountryName(voice.country, voice.language)
         return "${voice.name} — $country"
     }
 
-    private fun speechPreview(): String =
-        "${AnnouncementBuilder.salutation()}. " +
-            "Um ${AnnouncementBuilder.appointmentTime(LocalTime.of(18, 0))} " +
-            "gibt es Abendessen."
+    private fun speechPreview(): String {
+        val now = LocalDateTime.now()
+        val start = now.toLocalDate().atTime(18, 0)
+        return AnnouncementBuilder.previewSentence(
+            start = start,
+            durationMinutes = 60,
+            title = getString(R.string.spoken_preview_title),
+            now = now,
+            templates = templates,
+            pack = pack
+        )
+    }
 
     /**
      * Voice and rate settings. The preview applies the draft settings to the
@@ -390,7 +664,7 @@ class AdminActivity : Activity() {
         val stored = SpeechSettingsStore.read(this)
         val voices = controller.availableVoices
         val voiceNames = mutableListOf<String?>(null)
-        val voiceLabels = mutableListOf("Automatisch (empfohlen)")
+        val voiceLabels = mutableListOf(getString(R.string.automatic_recommended))
         voices.forEach { voice ->
             voiceNames.add(voice.name)
             voiceLabels.add(voiceLabel(voice))
@@ -404,7 +678,7 @@ class AdminActivity : Activity() {
         }
 
         content.addView(TextView(this).apply {
-            text = "Stimme"
+            text = getString(R.string.voice)
             textSize = 18f
             setPadding(0, 0, 0, dp(4))
         })
@@ -422,16 +696,14 @@ class AdminActivity : Activity() {
 
         if (storedVoiceMissing) {
             content.addView(TextView(this).apply {
-                text = "Die gespeicherte Stimme ist nicht verfügbar. " +
-                    "Es wird automatisch gewählt."
+                text = getString(R.string.voice_missing)
                 textSize = 16f
                 setTextColor(getColor(R.color.warning))
                 setPadding(0, dp(4), 0, 0)
             })
         } else if (voices.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = "Noch keine Offline-Stimme gefunden. " +
-                    "Bitte zuerst die Sprachausgabe einrichten."
+                text = getString(R.string.voice_none)
                 textSize = 16f
                 setTextColor(getColor(R.color.warning))
                 setPadding(0, dp(4), 0, 0)
@@ -439,7 +711,7 @@ class AdminActivity : Activity() {
         }
 
         content.addView(TextView(this).apply {
-            text = "Geschwindigkeit"
+            text = getString(R.string.speed)
             textSize = 18f
             setPadding(0, dp(16), 0, dp(4))
         })
@@ -465,7 +737,7 @@ class AdminActivity : Activity() {
         })
 
         val preview = Button(this).apply {
-            text = "Anhören"
+            text = getString(R.string.listen)
             setOnClickListener {
                 val candidate = SpeechSettings(
                     ratePercent = SpeechSettings.rateForProgress(rateBar.progress),
@@ -478,10 +750,10 @@ class AdminActivity : Activity() {
         content.addView(preview)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Sprache")
+            .setTitle(R.string.voice_title)
             .setView(ScrollView(this).apply { addView(content) })
-            .setPositiveButton("Speichern", null)
-            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
         var saved = false
 
@@ -506,8 +778,7 @@ class AdminActivity : Activity() {
                     renderSpeechSummary()
                     dialog.dismiss()
                 } else {
-                    toast("Die Spracheinstellung konnte nicht gespeichert werden. " +
-                        "Bitte erneut versuchen.")
+                    toast(getString(R.string.voice_save_error))
                 }
             }
         }
@@ -516,37 +787,35 @@ class AdminActivity : Activity() {
 
     private fun renderButtonImageSummary() {
         val id = ButtonImageStore.read(this)
-        buttonImageSummary?.text = "Bild: ${ButtonImageCatalog.labelFor(id)}"
+        buttonImageSummary?.text = getString(
+            R.string.button_image_summary,
+            pack.buttonImageLabel(id)
+        )
     }
 
     private fun renderAppointmentSummary(result: AppointmentLoadResult) {
         val summary = when (result) {
             is AppointmentLoadResult.Success ->
-                AppointmentSummary.text(result.appointments)
+                AppointmentSummary.text(result.appointments, pack)
             AppointmentLoadResult.Empty ->
-                AppointmentSummary.text(emptyList())
+                AppointmentSummary.text(emptyList(), pack)
             is AppointmentLoadResult.Failed ->
-                "Termine konnten nicht gelesen werden."
+                getString(R.string.appointments_unreadable_short)
         }
         appointmentSummary?.text = summary
     }
 
     /**
-     * Select one of the bundled images or return to the default text circle.
-     * The image itself is never copied or processed here; it is a fixed
-     * drawable resource.
+     * Selects the default picture. The image itself is never copied or
+     * processed here; it is a fixed drawable resource.
      */
     private fun showButtonImageDialog() {
         val stored = ButtonImageStore.read(this)
-        val ids = mutableListOf(ButtonImageCatalog.DEFAULT_ID)
-        val labels = mutableListOf(ButtonImageCatalog.DEFAULT_LABEL)
-        val resIds = mutableListOf<Int?>(null)
-        ButtonImageCatalog.choices.forEach { choice ->
-            ids.add(choice.id)
-            labels.add(choice.label)
-            resIds.add(choice.resId)
-        }
-        val selectedIndex = ids.indexOf(stored).let { if (it >= 0) it else 0 }
+        val choices = ButtonImageCatalog.choices
+        val ids = choices.map { it.id }
+        val labels = choices.map { pack.buttonImageLabel(it.id) }
+        val resIds = choices.map { it.resId }
+        val selectedIndex = ids.indexOf(stored).coerceAtLeast(0)
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -571,7 +840,7 @@ class AdminActivity : Activity() {
         content.addView(previewLabel)
 
         content.addView(TextView(this).apply {
-            text = "Auswahl"
+            text = getString(R.string.selection)
             textSize = 18f
             setPadding(0, dp(8), 0, dp(4))
         })
@@ -589,13 +858,8 @@ class AdminActivity : Activity() {
 
         fun renderPreview() {
             val index = imageSpinner.selectedItemPosition
-            val resId = resIds[index]
-            if (resId == null) {
-                preview.visibility = View.GONE
-            } else {
-                preview.visibility = View.VISIBLE
-                preview.setImageResource(resId)
-            }
+            preview.visibility = View.VISIBLE
+            preview.setImageResource(resIds[index])
             previewLabel.text = labels[index]
         }
         imageSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -613,10 +877,10 @@ class AdminActivity : Activity() {
         renderPreview()
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Bild für die Taste")
+            .setTitle(R.string.button_image_title)
             .setView(ScrollView(this).apply { addView(content) })
-            .setPositiveButton("Speichern", null)
-            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
 
         dialog.setOnShowListener {
@@ -626,8 +890,7 @@ class AdminActivity : Activity() {
                     renderButtonImageSummary()
                     dialog.dismiss()
                 } else {
-                    toast("Das Bild konnte nicht gespeichert werden. " +
-                        "Bitte erneut versuchen.")
+                    toast(getString(R.string.image_save_error))
                 }
             }
         }
@@ -635,7 +898,7 @@ class AdminActivity : Activity() {
     }
 
     private fun quarterHourLabel(minutes: Int): String =
-        "%02d:%02d".format(minutes / 60, minutes % 60)
+        String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
 
     /**
      * Edits the night window and both brightness values. Nothing is written
@@ -673,11 +936,11 @@ class AdminActivity : Activity() {
 
         val startButton = Button(this).apply { text = quarterHourLabel(startMinutes) }
         val endButton = Button(this).apply { text = quarterHourLabel(endMinutes) }
-        content.addView(row("Nachtruhe von", startButton))
-        content.addView(row("bis", endButton))
+        content.addView(row(getString(R.string.night_from), startButton))
+        content.addView(row(getString(R.string.night_until), endButton))
 
         val hint = TextView(this).apply {
-            text = "Beginn und Ende müssen verschieden sein"
+            text = getString(R.string.night_same_hint)
             setTextColor(getColor(R.color.warning))
             textSize = 16f
             visibility = View.GONE
@@ -686,11 +949,11 @@ class AdminActivity : Activity() {
 
         content.addView(TextView(this).apply {
             textSize = 18f
-            text = "Helligkeit am Tag"
+            text = getString(R.string.day_brightness)
             setPadding(0, dp(16), 0, 0)
         })
         val automatic = CheckBox(this).apply {
-            text = "Automatisch wie das Gerät"
+            text = getString(R.string.automatic_device_checkbox)
             isChecked = dayAutomatic
             textSize = 18f
         }
@@ -705,14 +968,14 @@ class AdminActivity : Activity() {
         content.addView(dayValue)
 
         val dayWarning = TextView(this).apply {
-            text = "Sehr dunkel für den Tag"
+            text = getString(R.string.day_too_dark)
             setTextColor(getColor(R.color.warning))
             textSize = 16f
         }
         content.addView(dayWarning)
 
         content.addView(TextView(this).apply {
-            text = "Helligkeit in der Nacht"
+            text = getString(R.string.night_brightness)
             textSize = 18f
             setPadding(0, dp(16), 0, 0)
         })
@@ -727,25 +990,32 @@ class AdminActivity : Activity() {
         fun renderBrightness() {
             dayBar.isEnabled = !dayAutomatic
             dayValue.text = if (dayAutomatic) {
-                "Automatisch wie das Gerät"
+                getString(R.string.automatic_device_checkbox)
             } else {
-                "$dayBrightness % — ${NightMode.brightnessWord(dayBrightness)}"
+                getString(
+                    R.string.brightness_value,
+                    dayBrightness,
+                    NightMode.brightnessWord(dayBrightness, pack)
+                )
             }
             dayWarning.visibility =
                 if (!dayAutomatic && dayBrightness <= 20) View.VISIBLE else View.GONE
-            nightValue.text =
-                "$nightBrightness % — ${NightMode.brightnessWord(nightBrightness)}"
+            nightValue.text = getString(
+                R.string.brightness_value,
+                nightBrightness,
+                NightMode.brightnessWord(nightBrightness, pack)
+            )
         }
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Anzeige")
+            .setTitle(R.string.display_title)
             .setView(content)
-            .setPositiveButton("Speichern", null)
-            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
 
         startButton.setOnClickListener {
-            pickQuarterHour("Nachtruhe von", startMinutes) { picked ->
+            pickQuarterHour(getString(R.string.night_from), startMinutes) { picked ->
                 startMinutes = picked
                 startButton.text = quarterHourLabel(picked)
                 hint.visibility = if (startMinutes == endMinutes) View.VISIBLE else View.GONE
@@ -754,7 +1024,7 @@ class AdminActivity : Activity() {
             }
         }
         endButton.setOnClickListener {
-            pickQuarterHour("Nachtruhe bis", endMinutes) { picked ->
+            pickQuarterHour(getString(R.string.night_until), endMinutes) { picked ->
                 endMinutes = picked
                 endButton.text = quarterHourLabel(picked)
                 hint.visibility = if (startMinutes == endMinutes) View.VISIBLE else View.GONE
@@ -789,7 +1059,7 @@ class AdminActivity : Activity() {
                     renderDisplaySummary()
                     dialog.dismiss()
                 } else {
-                    toast("Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.")
+                    toast(getString(R.string.display_save_error))
                 }
             }
         }
@@ -847,10 +1117,10 @@ class AdminActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle(title)
             .setView(row)
-            .setPositiveButton("Übernehmen") { _, _ ->
+            .setPositiveButton(R.string.apply) { _, _ ->
                 onPicked(hours.value * 60 + minutesPicker.value * NightWindow.QUARTER_MINUTES)
             }
-            .setNegativeButton("Abbrechen", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -858,7 +1128,7 @@ class AdminActivity : Activity() {
         Log.e(TAG, "Could not persist appointment change", e)
         Toast.makeText(
             this,
-            "Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+            getString(R.string.appointment_write_error),
             Toast.LENGTH_LONG
         ).show()
     }
@@ -961,7 +1231,7 @@ class AdminActivity : Activity() {
     private fun showAppointments(items: List<Appointment>) {
         if (items.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = "Noch keine Termine."
+                text = getString(R.string.no_appointments)
                 textSize = 20f
                 setTextColor(getColor(R.color.day_muted))
                 setPadding(0, dp(8), 0, dp(16))
@@ -977,7 +1247,7 @@ class AdminActivity : Activity() {
             }
 
             row.addView(TextView(this).apply {
-                text = AppointmentLabels.scheduleLabel(appointment)
+                text = AppointmentLabels.scheduleLabel(appointment, pack)
                 textSize = 20f
                 setTextColor(getColor(R.color.day_foreground))
                 layoutParams = LinearLayout.LayoutParams(
@@ -990,7 +1260,7 @@ class AdminActivity : Activity() {
             row.addView(iconAction(
                 icon = R.drawable.ic_edit,
                 tint = getColor(R.color.accent),
-                description = "Termin bearbeiten"
+                description = getString(R.string.edit_appointment_description)
             ) {
                 appointmentDialog(appointment)
             })
@@ -1002,7 +1272,7 @@ class AdminActivity : Activity() {
                 tint = getColor(
                     if (exceptionsAvailable) R.color.day_muted else R.color.day_disabled
                 ),
-                description = AppointmentLabels.exceptionDescription(appointment),
+                description = AppointmentLabels.exceptionDescription(appointment, pack),
                 enabled = exceptionsAvailable
             ) {
                 showExceptions(appointment.id)
@@ -1015,7 +1285,7 @@ class AdminActivity : Activity() {
             row.addView(iconAction(
                 icon = R.drawable.ic_delete,
                 tint = getColor(R.color.delete),
-                description = "Termin löschen"
+                description = getString(R.string.delete_appointment_description)
             ) {
                 confirmDelete(appointment)
             })
@@ -1027,47 +1297,45 @@ class AdminActivity : Activity() {
     private fun showLoadError(reason: String) {
         Log.e(TAG, "Could not load appointments: $reason")
         list.addView(TextView(this).apply {
-            text = "Termine konnten nicht gelesen werden. " +
-                "Die gespeicherten Daten wurden nicht verändert."
+            text = getString(R.string.appointments_unreadable)
             textSize = 20f
             setTextColor(getColor(R.color.day_foreground))
             setPadding(0, dp(8), 0, dp(16))
         })
-        list.addView(button("Termine zurücksetzen") { confirmResetCorrupt() })
+        list.addView(button(getString(R.string.reset_appointments)) { confirmResetCorrupt() })
     }
 
     private fun confirmResetCorrupt() {
         AlertDialog.Builder(this)
-            .setTitle("Termine zurücksetzen?")
-            .setMessage("Die unlesbaren gespeicherten Termine werden dauerhaft gelöscht.")
-            .setPositiveButton("Löschen") { _, _ ->
+            .setTitle(R.string.reset_appointments_title)
+            .setMessage(R.string.reset_appointments_message)
+            .setPositiveButton(R.string.delete) { _, _ ->
                 try {
                     store.clear()
-                    Toast.makeText(this, "Termine zurückgesetzt", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.reset_done), Toast.LENGTH_SHORT).show()
                 } catch (e: AppointmentWriteException) {
                     Log.e(TAG, "Could not clear stored appointments", e)
                     Toast.makeText(
                         this,
-                        "Die Termine konnten nicht zurückgesetzt werden. " +
-                            "Bitte erneut versuchen.",
+                        getString(R.string.reset_error),
                         Toast.LENGTH_LONG
                     ).show()
                 }
                 refresh()
             }
-            .setNegativeButton("Abbrechen", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
     private fun confirmDelete(appointment: Appointment) {
         AlertDialog.Builder(this)
-            .setTitle(AppointmentLabels.deleteTitle(appointment))
-            .setMessage(AppointmentLabels.deleteMessage(appointment))
-            .setPositiveButton("Löschen") { _, _ ->
+            .setTitle(AppointmentLabels.deleteTitle(appointment, pack))
+            .setMessage(AppointmentLabels.deleteMessage(appointment, pack))
+            .setPositiveButton(R.string.delete) { _, _ ->
                 try {
                     store.delete(appointment.id)
                     refresh()
-                    Toast.makeText(this, "Termin gelöscht", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.delete_done), Toast.LENGTH_SHORT).show()
                 } catch (e: AppointmentWriteException) {
                     showAppointmentWriteError(e)
                     refresh()
@@ -1075,13 +1343,13 @@ class AdminActivity : Activity() {
                     Log.e(TAG, "Could not delete appointment", e)
                     Toast.makeText(
                         this,
-                        "Termine konnten nicht gelesen werden; nichts wurde gelöscht.",
+                        getString(R.string.delete_unreadable),
                         Toast.LENGTH_LONG
                     ).show()
                     refresh()
                 }
             }
-            .setNegativeButton("Abbrechen", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -1100,7 +1368,7 @@ class AdminActivity : Activity() {
 
         if (appointment.excludedDates.isEmpty()) {
             layout.addView(TextView(this).apply {
-                text = "Keine Ausnahmen."
+                text = getString(R.string.no_exceptions)
                 textSize = 18f
                 setTextColor(getColor(R.color.day_muted))
                 setPadding(0, dp(8), 0, dp(16))
@@ -1113,7 +1381,7 @@ class AdminActivity : Activity() {
                     setPadding(0, dp(8), 0, dp(8))
                 }
                 row.addView(TextView(this).apply {
-                    text = AppointmentLabels.dateLabel(date)
+                    text = AppointmentLabels.dateLabel(date, pack)
                     textSize = 18f
                     setTextColor(getColor(R.color.day_foreground))
                     layoutParams = LinearLayout.LayoutParams(
@@ -1123,7 +1391,7 @@ class AdminActivity : Activity() {
                     )
                 })
                 row.addView(Button(this).apply {
-                    text = "Entfernen"
+                    text = getString(R.string.remove)
                     setOnClickListener {
                         try {
                             store.removeException(id, date)
@@ -1136,7 +1404,7 @@ class AdminActivity : Activity() {
                             Log.e(TAG, "Could not remove exception", e)
                             Toast.makeText(
                                 this@AdminActivity,
-                                "Ausnahme konnte nicht entfernt werden.",
+                                getString(R.string.exception_remove_error),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -1147,12 +1415,12 @@ class AdminActivity : Activity() {
         }
 
         exceptionsDialog = AlertDialog.Builder(this)
-            .setTitle("Ausnahmen — ${appointment.title}")
+            .setTitle(getString(R.string.exceptions_title, appointment.title))
             .setView(layout)
-            .setPositiveButton("Ausnahme hinzufügen") { _, _ ->
+            .setPositiveButton(R.string.add_exception) { _, _ ->
                 addExceptionDialog(id)
             }
-            .setNegativeButton("Schließen", null)
+            .setNegativeButton(R.string.close, null)
             .create()
         exceptionsDialog?.show()
     }
@@ -1172,14 +1440,14 @@ class AdminActivity : Activity() {
                 val date = LocalDate.of(year, month + 1, day)
                 try {
                     store.addException(id, date)
-                    Toast.makeText(this, "Ausnahme gespeichert", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.exception_saved), Toast.LENGTH_SHORT).show()
                 } catch (e: AppointmentWriteException) {
                     showAppointmentWriteError(e)
                 } catch (e: IllegalStateException) {
                     Log.e(TAG, "Could not add exception", e)
                     Toast.makeText(
                         this,
-                        "An diesem Tag findet der Termin nicht statt.",
+                        getString(R.string.exception_conflict),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -1198,34 +1466,32 @@ class AdminActivity : Activity() {
 
         var date: LocalDate = default.toLocalDate()
         var time: LocalTime = default.toLocalTime()
+        val recurrenceOptions = recurrenceOptions()
+        val globalAppointmentTemplate = templates.appointment
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(8))
         }
 
-        val titleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        fun addLabel(resId: Int, top: Int = 12) {
+            layout.addView(TextView(this).apply {
+                text = getString(resId)
+                textSize = 18f
+                setPadding(0, dp(top), 0, dp(4))
+            })
         }
 
+        addLabel(R.string.appointment_title_label, 0)
         val titleInput = EditText(this).apply {
-            // Spoken verbatim after the time phrase, e.g.
-            // "Um 6 Uhr abends gibt es Abendessen."
-            hint = "Was wird gesagt? z. B. gibt es Abendessen"
+            hint = getString(R.string.appointment_title_hint)
             inputType = InputType.TYPE_CLASS_TEXT
             filters = arrayOf(InputFilter.LengthFilter(AnnouncementBuilder.MAX_TITLE_CHARS))
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-            )
             if (existing != null) setText(existing.title)
         }
-        titleRow.addView(titleInput)
-        layout.addView(titleRow)
+        layout.addView(titleInput)
 
-        val dateButton = Button(this).apply { text = AppointmentLabels.dateLabel(date) }
+        val dateButton = Button(this).apply { text = AppointmentLabels.dateLabel(date, pack) }
         layout.addView(
             dateButton,
             LinearLayout.LayoutParams(
@@ -1234,19 +1500,16 @@ class AdminActivity : Activity() {
             ).apply { topMargin = dp(12) }
         )
 
-        val timeButton = Button(this).apply { text = AppointmentLabels.timeLabel(time) }
+        val timeButton = Button(this).apply { text = AppointmentLabels.timeLabel(time, pack) }
         layout.addView(timeButton)
 
-        layout.addView(TextView(this).apply {
-            text = "Dauer"
-            setPadding(0, dp(12), 0, dp(4))
-        })
+        addLabel(R.string.duration)
         val durations = DurationChoices.forExisting(existing)
         val durationSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@AdminActivity,
                 android.R.layout.simple_spinner_item,
-                durations.map { "$it Minuten" }
+                durations.map { getString(R.string.duration_minutes, it) }
             ).apply {
                 setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
@@ -1254,10 +1517,7 @@ class AdminActivity : Activity() {
         }
         layout.addView(durationSpinner)
 
-        layout.addView(TextView(this).apply {
-            text = "Wiederholung"
-            setPadding(0, dp(12), 0, dp(4))
-        })
+        addLabel(R.string.recurrence)
         val recurrenceSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@AdminActivity,
@@ -1273,31 +1533,94 @@ class AdminActivity : Activity() {
         }
         layout.addView(recurrenceSpinner)
 
-        // Added last because the spoken preview needs the duration spinner;
-        // visually it sits at the end of the title row.
-        titleRow.addView(
+        addLabel(R.string.spoken_sentence_label)
+        val spokenRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val spokenInput = EditText(this).apply {
+            hint = getString(R.string.spoken_sentence_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+            gravity = Gravity.TOP
+            filters = arrayOf(InputFilter.LengthFilter(AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS))
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            setText(existing?.spokenTemplate ?: globalAppointmentTemplate)
+        }
+        spokenRow.addView(spokenInput)
+        spokenRow.addView(
             iconAction(
                 icon = R.drawable.ic_speaker,
                 tint = getColor(R.color.accent),
-                description = "Anhören"
+                description = getString(R.string.listen)
             ) {
                 speakTest(
                     AnnouncementBuilder.previewSentence(
                         start = LocalDateTime.of(date, time),
                         durationMinutes = durations[durationSpinner.selectedItemPosition],
                         title = titleInput.text.toString(),
-                        now = LocalDateTime.now()
+                        now = LocalDateTime.now(),
+                        templates = templates,
+                        pack = pack,
+                        spokenTemplate = spokenInput.text.toString().trim()
                     )
                 )
             }
         )
+        layout.addView(spokenRow)
+
+        layout.addView(Button(this).apply {
+            text = getString(R.string.insert_placeholder)
+            setOnClickListener { showPlaceholderPicker(spokenInput) }
+        })
+
+        addLabel(R.string.appointment_image)
+        var imageId: String? = existing?.imageId?.let { ButtonImageCatalog.choiceFor(it)?.id }
+        val defaultImage = ButtonImageCatalog.choiceFor(ButtonImageCatalog.DEFAULT_ID)
+        val imageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val imageThumb = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = LinearLayout.LayoutParams(dp(72), dp(72)).apply {
+                rightMargin = dp(16)
+            }
+        }
+        val imageButton = Button(this)
+        fun renderAppointmentImage() {
+            val choice = ButtonImageCatalog.choiceFor(imageId) ?: defaultImage
+            imageThumb.setImageResource(choice?.resId ?: R.drawable.calendar)
+            imageButton.text = if (imageId == null) {
+                getString(R.string.appointment_image_standard)
+            } else {
+                pack.buttonImageLabel(imageId)
+            }
+        }
+        imageButton.setOnClickListener {
+            pickAppointmentImage(imageId) { picked ->
+                imageId = picked
+                renderAppointmentImage()
+            }
+        }
+        renderAppointmentImage()
+        imageRow.addView(imageThumb)
+        imageRow.addView(
+            imageButton,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        layout.addView(imageRow)
 
         dateButton.setOnClickListener {
             DatePickerDialog(
                 this,
                 { _, year, month, day ->
                     date = LocalDate.of(year, month + 1, day)
-                    dateButton.text = AppointmentLabels.dateLabel(date)
+                    dateButton.text = AppointmentLabels.dateLabel(date, pack)
                 },
                 date.year,
                 date.monthValue - 1,
@@ -1310,7 +1633,7 @@ class AdminActivity : Activity() {
                 this,
                 { _, hour, minute ->
                     time = LocalTime.of(hour, minute)
-                    timeButton.text = AppointmentLabels.timeLabel(time)
+                    timeButton.text = AppointmentLabels.timeLabel(time, pack)
                 },
                 time.hour,
                 time.minute,
@@ -1319,19 +1642,25 @@ class AdminActivity : Activity() {
         }
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Neuer Termin" else "Termin bearbeiten")
-            // Scrollable: the form has eight rows, and a short screen would push
-            // the buttons out of reach.
+            .setTitle(
+                if (existing == null) {
+                    R.string.new_appointment_title
+                } else {
+                    R.string.edit_appointment_title
+                }
+            )
             .setView(ScrollView(this).apply { addView(layout) })
-            .setPositiveButton("Speichern", null)
-            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
 
         fun saveAndDismiss(
             name: String,
             start: LocalDateTime,
             duration: Int,
-            recurrence: Recurrence
+            recurrence: Recurrence,
+            spokenTemplate: String?,
+            imageId: String?
         ) {
             try {
                 val appointment = Appointment(
@@ -1339,7 +1668,9 @@ class AdminActivity : Activity() {
                     start = start,
                     title = name,
                     durationMinutes = duration,
-                    recurrence = recurrence
+                    recurrence = recurrence,
+                    spokenTemplate = spokenTemplate,
+                    imageId = imageId
                 )
                 if (existing == null) {
                     store.add(appointment)
@@ -1349,14 +1680,12 @@ class AdminActivity : Activity() {
                 dialog.dismiss()
                 refresh()
             } catch (e: AppointmentWriteException) {
-                // Keep the dialog open so the caregiver can retry without
-                // re-entering the appointment.
                 showAppointmentWriteError(e)
             } catch (e: IllegalStateException) {
                 Log.e(TAG, "Could not save appointment", e)
                 Toast.makeText(
                     this,
-                    "Termine konnten nicht gelesen werden; nichts wurde gespeichert.",
+                    getString(R.string.appointment_unreadable_save),
                     Toast.LENGTH_LONG
                 ).show()
                 dialog.dismiss()
@@ -1368,18 +1697,43 @@ class AdminActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val name = titleInput.text.toString().trim()
                 if (name.isEmpty()) {
-                    // The title is the spoken continuation, so an empty one would
-                    // leave the sentence hanging. Keep the dialog open.
                     Toast.makeText(
                         this,
-                        "Bitte eintragen, was gesagt werden soll.",
+                        getString(R.string.title_required),
                         Toast.LENGTH_LONG
                     ).show()
                     return@setOnClickListener
                 }
+                val spoken = spokenInput.text.toString().trim()
+                if (spoken.isNotEmpty()) {
+                    val unknown = SpokenTemplateEngine.unknownPlaceholders(spoken)
+                    if (unknown.isNotEmpty()) {
+                        Toast.makeText(
+                            this,
+                            getString(
+                                R.string.template_invalid_placeholder,
+                                unknown.joinToString(", ")
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setOnClickListener
+                    }
+                    if (spoken.length > AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS) {
+                        Toast.makeText(
+                            this,
+                            getString(
+                                R.string.template_too_long,
+                                AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setOnClickListener
+                    }
+                }
+                val storedSpoken = spoken
+                    .takeIf { it.isNotEmpty() && it != globalAppointmentTemplate }
                 val duration = durations[durationSpinner.selectedItemPosition]
-                val recurrence =
-                    recurrenceOptions[recurrenceSpinner.selectedItemPosition].first
+                val recurrence = recurrenceOptions[recurrenceSpinner.selectedItemPosition].first
                 val start = LocalDateTime.of(date, time)
 
                 val isPastAndUnannounceable = AppointmentValidation.needsPastWarning(
@@ -1390,20 +1744,51 @@ class AdminActivity : Activity() {
                 )
                 if (isPastAndUnannounceable) {
                     AlertDialog.Builder(this)
-                        .setTitle("Termin liegt in der Vergangenheit")
-                        .setMessage("Der Termin wird nicht angesagt. Trotzdem speichern?")
-                        .setPositiveButton("Trotzdem speichern") { _, _ ->
-                            saveAndDismiss(name, start, duration, recurrence)
+                        .setTitle(R.string.past_appointment_title)
+                        .setMessage(R.string.past_appointment_message)
+                        .setPositiveButton(R.string.save_anyway) { _, _ ->
+                            saveAndDismiss(name, start, duration, recurrence, storedSpoken, imageId)
                         }
-                        .setNegativeButton("Abbrechen", null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show()
                 } else {
-                    saveAndDismiss(name, start, duration, recurrence)
+                    saveAndDismiss(name, start, duration, recurrence, storedSpoken, imageId)
                 }
             }
         }
 
         dialog.show()
+    }
+
+    private fun pickAppointmentImage(current: String?, onPicked: (String?) -> Unit) {
+        val ids = listOf<String?>(null) + ButtonImageCatalog.choices.map { it.id }
+        val labels = listOf(getString(R.string.appointment_image_standard)) +
+            ButtonImageCatalog.choices.map { pack.buttonImageLabel(it.id) }
+        val selected = ids.indexOf(current).let { if (it >= 0) it else 0 }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.appointment_image)
+            .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, which ->
+                onPicked(ids[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showPlaceholderPicker(target: EditText) {
+        val names = SpokenTemplateEngine.allPlaceholders
+        AlertDialog.Builder(this)
+            .setTitle(R.string.placeholders)
+            .setItems(names.toTypedArray()) { _, which ->
+                val token = "$" + names[which]
+                val start = target.selectionStart.coerceAtLeast(0)
+                val end = target.selectionEnd.coerceAtLeast(0)
+                val insertAt = minOf(start, end)
+                target.text.replace(insertAt, maxOf(start, end), token)
+                target.setSelection(insertAt + token.length)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun dp(value: Int): Int =

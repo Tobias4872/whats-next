@@ -103,11 +103,9 @@ object NightMode {
     fun clampBrightness(percent: Int): Int =
         percent.coerceIn(MIN_BRIGHTNESS_PERCENT, MAX_BRIGHTNESS_PERCENT)
 
-    /** Plain German for the caregiver screen; a bare percentage means nothing there. */
-    fun brightnessWord(percent: Int): String = when {
-        percent <= 20 -> "sehr dunkel"
-        percent <= 35 -> "dunkel"
-        percent <= 60 -> "mittel"
-        else -> "hell"
-    }
+    /** Plain language for the caregiver screen; a bare percentage means nothing there. */
+    fun brightnessWord(
+        percent: Int,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.brightnessWord(percent)
 }

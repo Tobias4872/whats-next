@@ -37,7 +37,7 @@ class AnnouncementBuilderTest {
     fun `time of day is included`() {
         val text = AnnouncementBuilder.build(at(2026, 12, 3, 15, 7), emptyList())
         assertTrue(text.contains("Nachmittag"))
-        assertTrue(text.contains("kurz nach drei"))
+        assertTrue(text.contains("drei Uhr 7"))
     }
 
     @Test
@@ -69,10 +69,15 @@ class AnnouncementBuilderTest {
     fun `spoken time variants`() {
         assertEquals("drei Uhr", AnnouncementBuilder.spokenTime(LocalTime.of(15, 0)))
         assertEquals("kurz nach drei", AnnouncementBuilder.spokenTime(LocalTime.of(15, 5)))
+        assertEquals("drei Uhr 7", AnnouncementBuilder.spokenTime(LocalTime.of(15, 7)))
         assertEquals("Viertel nach drei", AnnouncementBuilder.spokenTime(LocalTime.of(15, 15)))
+        assertEquals("drei Uhr 20", AnnouncementBuilder.spokenTime(LocalTime.of(15, 20)))
         assertEquals("drei Uhr dreißig", AnnouncementBuilder.spokenTime(LocalTime.of(15, 30)))
+        assertEquals("drei Uhr 37", AnnouncementBuilder.spokenTime(LocalTime.of(15, 37)))
         assertEquals("Viertel vor vier", AnnouncementBuilder.spokenTime(LocalTime.of(15, 45)))
+        assertEquals("drei Uhr 50", AnnouncementBuilder.spokenTime(LocalTime.of(15, 50)))
         assertEquals("kurz vor vier", AnnouncementBuilder.spokenTime(LocalTime.of(15, 55)))
+        assertEquals("kurz vor vier", AnnouncementBuilder.spokenTime(LocalTime.of(15, 58)))
     }
 
     @Test
@@ -80,6 +85,7 @@ class AnnouncementBuilderTest {
         assertEquals("ein Uhr", AnnouncementBuilder.spokenTime(LocalTime.of(1, 0)))
         assertEquals("ein Uhr", AnnouncementBuilder.spokenTime(LocalTime.of(13, 0)))
         assertEquals("ein Uhr 20", AnnouncementBuilder.spokenTime(LocalTime.of(1, 20)))
+        assertEquals("ein Uhr 7", AnnouncementBuilder.spokenTime(LocalTime.of(1, 7)))
         assertEquals("ein Uhr dreißig", AnnouncementBuilder.spokenTime(LocalTime.of(13, 30)))
         assertEquals("kurz nach eins", AnnouncementBuilder.spokenTime(LocalTime.of(1, 5)))
         assertEquals("Viertel nach eins", AnnouncementBuilder.spokenTime(LocalTime.of(1, 15)))
@@ -184,7 +190,7 @@ class AnnouncementBuilderTest {
         assertTrue(text.contains("Donnerstag"))
         assertTrue(text.contains("der dritte Dezember"))
         assertTrue(text.contains("Nachmittag"))
-        assertTrue(text.contains("kurz nach drei"))
+        assertTrue(text.contains("drei Uhr 7"))
     }
 
     @Test

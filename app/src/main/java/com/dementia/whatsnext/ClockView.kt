@@ -5,17 +5,20 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 
 /**
- * The whole main screen is drawn here: date, clock, time-of-day and the
- * tap target. Kept deliberately free of layout XML and animations.
+ * The whole main screen is drawn here: date, clock, time-of-day, the square
+ * picture, and the tap target. Kept deliberately free of layout XML and
+ * animations. There is no caption under the picture: the artwork carries the
+ * message on its own.
  */
 class ClockView(context: Context) : View(context) {
 
@@ -24,6 +27,7 @@ class ClockView(context: Context) : View(context) {
     private var buttonPressed: Boolean = false
 
     private val density = resources.displayMetrics.density
+    private val pack = AppLanguageResolver.pack(context)
 
     private val colorDayBackground = context.getColor(R.color.day_background)
     private val colorNightBackground = context.getColor(R.color.night_background)
@@ -31,13 +35,6 @@ class ClockView(context: Context) : View(context) {
     private val colorNightForeground = context.getColor(R.color.night_foreground)
     private val colorDayMuted = context.getColor(R.color.day_muted)
     private val colorNightMuted = context.getColor(R.color.night_muted)
-    private val colorDayButtonPressedFill = context.getColor(R.color.day_button_pressed_fill)
-    private val colorButtonLabel = context.getColor(R.color.button_label)
-    private val colorDayRing = context.getColor(R.color.day_ring)
-    private val colorNightRing = context.getColor(R.color.night_ring)
-    private val colorNightRingPressed = context.getColor(R.color.night_ring_pressed)
-    private val colorDayButtonHint = context.getColor(R.color.day_button_hint)
-    private val colorNightHint = context.getColor(R.color.night_hint)
 
     private val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -56,8 +53,7 @@ class ClockView(context: Context) : View(context) {
 
     /**
      * Line height of this face per unit of text size. The layout stacks three
-     * lines and needs their boxes, not a Canvas; one probe is enough because
-     * all three share the same typeface.
+     * lines and needs their boxes, not a Canvas.
      */
     private val lineHeightFactor: Float = run {
         val probe = 100f
@@ -67,40 +63,24 @@ class ClockView(context: Context) : View(context) {
     }
 
     /**
-     * The rim is the button's edge, so it is drawn at the width the layout
-     * reserved for it (see [ClockLayout.ringStrokeWidth]); its stroke width is
-     * set from the layout on every draw because it scales with the button.
+     * The frame is the picture's edge, so it is drawn at the width the layout
+     * reserved for it (see [ClockLayout.frameStrokeWidth]); its stroke width is
+     * set from the layout on every draw because it scales with the picture.
      */
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
 
-    private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
-    private val buttonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-    }
-
-    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
-
-    private val buttonLabel = context.getString(R.string.tap_to_hear)
-    private val buttonHint = context.getString(R.string.tap_to_hear_hint)
-
-    private var buttonImageChoice: ButtonImageChoice? = null
-    private var buttonImage: Bitmap? = null
-    private var imageDayRing: Int? = null
-    private var imageDayRingPressed: Int? = null
-    private var imageNightRing: Int? = null
-    private var imageNightRingPressed: Int? = null
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val imageClipPath = Path()
     private val imageRect = RectF()
+    private val sourceRect = Rect()
+
+    private var imageChoice: ButtonImageChoice? = null
+    private var image: Bitmap? = null
+    private var frameDay: Int = 0
+    private var frameDayPressed: Int = 0
+    private var frameNight: Int = 0
+    private var frameNightPressed: Int = 0
 
     fun setNow(value: ZonedDateTime) {
         now = value
@@ -123,24 +103,24 @@ class ClockView(context: Context) : View(context) {
     }
 
     /**
-     * Replaces the text inside the tap circle. `null` restores the default
-     * "Tippen um zu hören" drawing. The image may also supply day/night and
-     * pressed rim colours; otherwise the normal rim palette is used.
+     * Replaces the square picture. `null` leaves the frame empty; the caller
+     * normally passes a catalog entry. The image may also supply day/night and
+     * pressed frame colours; otherwise the frame is not drawn.
      */
-    fun setButtonImage(choice: ButtonImageChoice?) {
-        if (choice == buttonImageChoice) return
-        buttonImageChoice = choice
-        val previous = buttonImage
-        buttonImage = choice?.let { decodeButtonImage(it.resId) }
-        imageDayRing = choice?.dayRingRes?.let { getContext().getColor(it) }
-        imageDayRingPressed = choice?.dayRingPressedRes?.let { getContext().getColor(it) }
-        imageNightRing = choice?.nightRingRes?.let { getContext().getColor(it) }
-        imageNightRingPressed = choice?.nightRingPressedRes?.let { getContext().getColor(it) }
+    fun setImage(choice: ButtonImageChoice?) {
+        if (choice == imageChoice) return
+        imageChoice = choice
+        val previous = image
+        image = choice?.let { decodeImage(it.resId) }
+        frameDay = choice?.let { getContext().getColor(it.dayFrameRes) } ?: 0
+        frameDayPressed = choice?.let { getContext().getColor(it.dayFramePressedRes) } ?: 0
+        frameNight = choice?.let { getContext().getColor(it.nightFrameRes) } ?: 0
+        frameNightPressed = choice?.let { getContext().getColor(it.nightFramePressedRes) } ?: 0
         previous?.recycle()
         invalidate()
     }
 
-    private fun decodeButtonImage(resId: Int): Bitmap? =
+    private fun decodeImage(resId: Int): Bitmap? =
         try {
             BitmapFactory.decodeResource(
                 resources,
@@ -148,7 +128,7 @@ class ClockView(context: Context) : View(context) {
                 BitmapFactory.Options().apply { inScaled = false }
             )
         } catch (e: Exception) {
-            Log.w("WhatsNext", "could not decode button image resource $resId", e)
+            Log.w("WhatsNext", "could not decode image resource $resId", e)
             null
         }
 
@@ -163,26 +143,6 @@ class ClockView(context: Context) : View(context) {
         val foreground = if (night) colorNightForeground else colorDayForeground
         val muted = if (night) colorNightMuted else colorDayMuted
 
-        // The button fill is the page background in both modes; the rim marks
-        // the button. By day the fill darkens on press, while at night the rim
-        // brightens because the dark fill has no headroom. See PaletteContrastTest.
-        val buttonFill = when {
-            night -> colorNightBackground
-            buttonPressed -> colorDayButtonPressedFill
-            else -> colorDayBackground
-        }
-        val ring = when {
-            buttonImage != null && night && buttonPressed ->
-                imageNightRingPressed ?: imageNightRing ?: colorNightRingPressed
-            buttonImage != null && night -> imageNightRing ?: colorNightRing
-            buttonImage != null && !night && buttonPressed ->
-                imageDayRingPressed ?: imageDayRing ?: colorDayRing
-            buttonImage != null && !night -> imageDayRing ?: colorDayRing
-            night && buttonPressed -> colorNightRingPressed
-            night -> colorNightRing
-            else -> colorDayRing
-        }
-
         canvas.drawColor(background)
 
         val layout = ClockGeometry.layout(
@@ -193,59 +153,75 @@ class ClockView(context: Context) : View(context) {
             uiScale = ClockGeometry.PATIENT_UI_SCALE,
             spDate = sp(32f * ClockGeometry.PATIENT_UI_SCALE),
             spTime = sp(150f * ClockGeometry.PATIENT_UI_SCALE),
-            spPeriod = sp(60f * ClockGeometry.PATIENT_UI_SCALE),
-            spButton = sp(44f * ClockGeometry.PATIENT_UI_SCALE),
-            spHint = sp(26f * ClockGeometry.PATIENT_UI_SCALE)
+            spPeriod = sp(60f * ClockGeometry.PATIENT_UI_SCALE)
         )
 
         datePaint.color = muted
         datePaint.textSize = layout.dateTextSize
-        drawCentered(canvas, ClockText.date(now), layout.clockCenterX, layout.dateY, datePaint)
+        drawCentered(canvas, ClockText.date(now, pack), layout.clockCenterX, layout.dateY, datePaint)
 
         timePaint.color = foreground
         timePaint.textSize = layout.timeTextSize
-        drawCentered(canvas, ClockText.time(now), layout.clockCenterX, layout.timeY, timePaint)
+        drawCentered(canvas, ClockText.time(now, pack), layout.clockCenterX, layout.timeY, timePaint)
 
         periodPaint.color = muted
         periodPaint.textSize = layout.periodTextSize
         drawCentered(
             canvas,
-            AnnouncementBuilder.period(now.hour),
+            pack.period(now.hour),
             layout.clockCenterX,
             layout.periodY,
             periodPaint
         )
 
-        val cx = layout.buttonCenterX
-        val cy = layout.buttonCenterY
-        val scale = ClockGeometry.pressScale(buttonPressed)
-        val radius = layout.radius * scale
-
-        ringPaint.color = ring
-        ringPaint.strokeWidth = layout.ringStrokeWidth * scale
-        canvas.drawCircle(cx, cy, layout.ringRadius * scale, ringPaint)
-
-        circlePaint.color = buttonFill
-        canvas.drawCircle(cx, cy, radius, circlePaint)
-
-        val image = buttonImage
-        if (image != null) {
-            imageRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
-            imageClipPath.reset()
-            imageClipPath.addCircle(cx, cy, radius, Path.Direction.CW)
-            canvas.save()
-            canvas.clipPath(imageClipPath)
-            canvas.drawBitmap(image, null, imageRect, imagePaint)
-            canvas.restore()
-        } else {
-            buttonPaint.color = if (night) colorButtonLabel else colorDayForeground
-            buttonPaint.textSize = layout.buttonTextSize * scale
-            drawCentered(canvas, buttonLabel, cx, cy - radius * 0.17f, buttonPaint)
-
-            hintPaint.color = if (night) colorNightHint else colorDayButtonHint
-            hintPaint.textSize = layout.hintTextSize * scale
-            drawCentered(canvas, buttonHint, cx, cy + radius * 0.17f, hintPaint)
+        if (layout.imageSide > 0f) {
+            drawPicture(canvas, layout)
         }
+    }
+
+    private fun drawPicture(canvas: Canvas, layout: ClockLayout) {
+        // The frame and picture shrink together on press, so the frame stays
+        // flush with the picture edge.
+        val scale = ClockGeometry.pressScale(buttonPressed)
+        val half = layout.imageSide / 2f * scale
+        val centerX = layout.imageLeft + layout.imageSide / 2f
+        val centerY = layout.imageTop + layout.imageSide / 2f
+        imageRect.set(centerX - half, centerY - half, centerX + half, centerY + half)
+
+        image?.let { drawCropped(canvas, it, imageRect) }
+
+        framePaint.color = frameColor()
+        framePaint.strokeWidth = layout.frameStrokeWidth * scale
+        canvas.drawRect(imageRect, framePaint)
+    }
+
+    private fun frameColor(): Int = when {
+        imageChoice == null -> 0
+        night && buttonPressed -> frameNightPressed
+        night -> frameNight
+        buttonPressed -> frameDayPressed
+        else -> frameDay
+    }
+
+    /**
+     * Draws the (square) artwork into the square target without distortion:
+     * a centred source crop fills the target exactly.
+     */
+    private fun drawCropped(canvas: Canvas, bitmap: Bitmap, target: RectF) {
+        val bitmapWidth = bitmap.width.toFloat()
+        val bitmapHeight = bitmap.height.toFloat()
+        if (bitmapWidth <= 0f || bitmapHeight <= 0f) return
+
+        val scale = maxOf(target.width() / bitmapWidth, target.height() / bitmapHeight)
+        val sourceWidth = target.width() / scale
+        val sourceHeight = target.height() / scale
+        sourceRect.set(
+            ((bitmapWidth - sourceWidth) / 2f).roundToInt(),
+            ((bitmapHeight - sourceHeight) / 2f).roundToInt(),
+            ((bitmapWidth + sourceWidth) / 2f).roundToInt(),
+            ((bitmapHeight + sourceHeight) / 2f).roundToInt()
+        )
+        canvas.drawBitmap(bitmap, sourceRect, target, imagePaint)
     }
 
     /**

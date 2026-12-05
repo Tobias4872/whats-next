@@ -9,26 +9,73 @@
     <!-- A disabled icon still needs to read as present, not disappear. -->
     <color name="day_disabled">#A39D95</color>
     <color name="accent">#2F6F5E</color>
+    <!-- Label on the filled/coloured caregiver controls (e.g. the count badge). -->
     <color name="button_label">#FFFFFF</color>
-    <color name="day_button_pressed_fill">#D5C9B5</color>
-    <color name="day_button_hint">#5A5348</color>
-    <color name="day_ring">#6E8B80</color>
-    <color name="night_ring">#5E8A7C</color>
-    <!-- The night press cue: the rim catches the light, the fill cannot move. -->
-    <color name="night_ring_pressed">#7FB3A0</color>
-    <!-- Per-image rim; transparent image areas show the page fill. -->
-    <color name="blue_bird_ring_day">#2C6E8A</color>
-    <color name="blue_bird_ring_day_pressed">#4C8FA5</color>
-    <color name="blue_bird_ring_night">#D8A84E</color>
-    <color name="blue_bird_ring_night_pressed">#F5D78E</color>
-    <color name="red_roses_ring_day">#252627</color>
-    <color name="red_roses_ring_day_pressed">#F6003E</color>
-    <color name="red_roses_ring_night">#D96B86</color>
-    <color name="red_roses_ring_night_pressed">#FFB3C6</color>
-    <color name="night_hint">#F3EAD8</color>
     <color name="delete">#B3261E</color>
     <!-- Validation text on the caregiver screen; same red as delete. -->
     <color name="warning">#B3261E</color>
     <!-- Quiet outlined back control, distinct from the filled action buttons. -->
     <color name="back_button_pressed_fill">#D9E7E0</color>
+
+    <!--
+        Per-image square frame. The frame marks the picture as the signpost and
+        carries the press cue: by day it darkens, at night it brightens, because
+        the page fill has no headroom in the dark. Transparent areas of the
+        artwork show the page background.
+    -->
+    <color name="calendar_frame_day">#8A6A3F</color>
+    <color name="calendar_frame_day_pressed">#5F4525</color>
+    <color name="calendar_frame_night">#A8845A</color>
+    <color name="calendar_frame_night_pressed">#F0C878</color>
+
+    <color name="blue_bird_frame_day">#2C6E8A</color>
+    <color name="blue_bird_frame_day_pressed">#4C8FA5</color>
+    <color name="blue_bird_frame_night">#D8A84E</color>
+    <color name="blue_bird_frame_night_pressed">#F5D78E</color>
+
+    <color name="red_roses_frame_day">#252627</color>
+    <color name="red_roses_frame_day_pressed">#F6003E</color>
+    <color name="red_roses_frame_night">#D96B86</color>
+    <color name="red_roses_frame_night_pressed">#FFB3C6</color>
+
+    <color name="breakfast_frame_day">#8A5A2B</color>
+    <color name="breakfast_frame_day_pressed">#B87A3A</color>
+    <color name="breakfast_frame_night">#C99A5B</color>
+    <color name="breakfast_frame_night_pressed">#F2D3A0</color>
+
+    <color name="lunch_frame_day">#3E6B3A</color>
+    <color name="lunch_frame_day_pressed">#5C8F55</color>
+    <color name="lunch_frame_night">#8FB483</color>
+    <color name="lunch_frame_night_pressed">#C3DDB8</color>
+
+    <color name="dinner_frame_day">#3B4A7A</color>
+    <color name="dinner_frame_day_pressed">#5A6FA8</color>
+    <color name="dinner_frame_night">#8FA3D6</color>
+    <color name="dinner_frame_night_pressed">#C9D6F2</color>
+
+    <color name="footcare_frame_day">#2F6E6A</color>
+    <color name="footcare_frame_day_pressed">#4A938D</color>
+    <color name="footcare_frame_night">#80BDB7</color>
+    <color name="footcare_frame_night_pressed">#BFE3DF</color>
+
+    <color name="friseur_frame_day">#6E3355</color>
+    <color name="friseur_frame_day_pressed">#944C77</color>
+    <color name="friseur_frame_night">#C48BAF</color>
+    <color name="friseur_frame_night_pressed">#EBC2D8</color>
+
+    <color name="reading_frame_day">#5E5A2A</color>
+    <color name="reading_frame_day_pressed">#807B3E</color>
+    <color name="reading_frame_night">#B3AC74</color>
+    <color name="reading_frame_night_pressed">#DDD7B0</color>
+
+    <color name="sing_frame_day">#4B3B7A</color>
+    <color name="sing_frame_day_pressed">#6D57A8</color>
+    <color name="sing_frame_night">#A291D6</color>
+    <color name="sing_frame_night_pressed">#D3C8F2</color>
+
+    <!-- The evening picture, shown from 18:00 until midnight. -->
+    <color name="night_calendar_frame_day">#3D4F7C</color>
+    <color name="night_calendar_frame_day_pressed">#5E74A8</color>
+    <color name="night_calendar_frame_night">#C9A96B</color>
+    <color name="night_calendar_frame_night_pressed">#F0D6A0</color>
 </resources>

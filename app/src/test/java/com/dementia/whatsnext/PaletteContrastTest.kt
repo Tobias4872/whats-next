@@ -7,16 +7,16 @@ import org.junit.Test
 /**
  * Contrast floors for the patient-facing palette.
  *
- * The button has to be found and read by someone with reduced contrast
+ * The picture has to be found and read by someone with reduced contrast
  * sensitivity, so its floors are asserted against the real `colors.xml` rather
  * than remembered. Two WCAG thresholds matter here:
  *
  *   3:1    a shape must be distinguishable from what is behind it (non-text)
  *   4.5:1  text must be readable at normal size
  *
- * A colour may change; failing one of these may not. The 1.5:1 / 1.4:1 floors
- * are local, not WCAG: they are the smallest step between two states (resting
- * and pressed) that still reads as a change on a large disc or a wide rim.
+ * A colour may change; failing one of these may not. The 1.4:1 floor is local,
+ * not WCAG: it is the smallest step between resting and pressed that still
+ * reads as a change on a wide frame.
  */
 class PaletteContrastTest {
 
@@ -33,71 +33,40 @@ class PaletteContrastTest {
     private val palette: Map<String, Rgb> by lazy { readPalette() }
 
     @Test
-    fun `the button label is readable on its fill`() {
-        assertContrast("day_foreground", "day_background", 4.5)
-        assertContrast("day_foreground", "day_button_pressed_fill", 4.5)
-        assertContrast("button_label", "night_background", 4.5)
-    }
-
-    @Test
-    fun `the hint under the label is readable on its fill`() {
-        assertContrast("day_button_hint", "day_background", 4.5)
-        assertContrast("day_button_hint", "day_button_pressed_fill", 4.5)
-        assertContrast("night_hint", "night_background", 4.5)
-    }
-
-    @Test
-    fun `the rim is visible against the background`() {
-        assertContrast("day_ring", "day_background", 3.0)
-        assertContrast("night_ring", "night_background", 3.0)
-        assertContrast("night_ring_pressed", "night_background", 3.0)
-    }
-
-    @Test
-    fun `the rim reads as an edge against the fill`() {
-        assertContrast("day_ring", "day_background", 1.4)
-        assertContrast("day_ring", "day_button_pressed_fill", 1.4)
-        assertContrast("night_ring", "night_background", 1.4)
-        assertContrast("night_ring_pressed", "night_background", 1.4)
-    }
-
-    /**
-     * The day fill darkens on press; at night the dark fill cannot move, so the
-     * rim brightens instead.
-     */
-    @Test
-    fun `pressing visibly changes the button in both modes`() {
-        assertContrast("day_background", "day_button_pressed_fill", 1.5)
-        assertContrast("night_ring", "night_ring_pressed", 1.4)
-    }
-
-    @Test
-    fun `the clock text keeps its own floors`() {
+    fun `the clock text keeps its floors`() {
         assertContrast("day_foreground", "day_background", 7.0)
         assertContrast("night_foreground", "night_background", 7.0)
         assertContrast("day_muted", "day_background", 4.5)
         assertContrast("night_muted", "night_background", 4.5)
     }
 
-    /** The image rim must remain visible in both modes and show a press step. */
+    /**
+     * Every bundled picture carries its own frame set. A new picture whose
+     * colours miss these floors fails here rather than on the tablet.
+     */
     @Test
-    fun `the blue bird rim keeps its contrast floors`() {
-        assertContrast("blue_bird_ring_day", "day_background", 3.0)
-        assertContrast("blue_bird_ring_day_pressed", "day_background", 3.0)
-        assertContrast("blue_bird_ring_night", "night_background", 3.0)
-        assertContrast("blue_bird_ring_night_pressed", "night_background", 3.0)
-        assertContrast("blue_bird_ring_day_pressed", "blue_bird_ring_day", 1.4)
-        assertContrast("blue_bird_ring_night_pressed", "blue_bird_ring_night", 1.4)
-    }
-
-    @Test
-    fun `the red roses rims keep their contrast floors`() {
-        assertContrast("red_roses_ring_day", "day_background", 3.0)
-        assertContrast("red_roses_ring_day_pressed", "day_background", 3.0)
-        assertContrast("red_roses_ring_day_pressed", "red_roses_ring_day", 1.4)
-        assertContrast("red_roses_ring_night", "night_background", 3.0)
-        assertContrast("red_roses_ring_night_pressed", "night_background", 3.0)
-        assertContrast("red_roses_ring_night_pressed", "red_roses_ring_night", 1.4)
+    fun `every picture frame keeps its contrast floors`() {
+        val pictures = listOf(
+            "calendar",
+            "breakfast",
+            "lunch",
+            "dinner",
+            "reading",
+            "sing",
+            "footcare",
+            "friseur",
+            "blue_bird",
+            "red_roses",
+            "night_calendar"
+        )
+        pictures.forEach { picture ->
+            assertContrast("${picture}_frame_day", "day_background", 3.0)
+            assertContrast("${picture}_frame_day_pressed", "day_background", 3.0)
+            assertContrast("${picture}_frame_night", "night_background", 3.0)
+            assertContrast("${picture}_frame_night_pressed", "night_background", 3.0)
+            assertContrast("${picture}_frame_day_pressed", "${picture}_frame_day", 1.4)
+            assertContrast("${picture}_frame_night_pressed", "${picture}_frame_night", 1.4)
+        }
     }
 
     /** Caregiver-screen validation text, not a patient-facing element. */

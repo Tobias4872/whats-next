@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Whats Next</string>
-    <string name="tap_to_hear">Tippen</string>
-    <string name="tap_to_hear_hint">um zu hören</string>
+
+    <!-- Patient screen -->
     <string name="tap_to_hear_description">Tippen, um Datum, Uhrzeit und Termine zu hören</string>
     <string name="one_moment">Einen Moment …</string>
-    <string name="tts_missing">Deutsche Sprachausgabe fehlt</string>
-    <string name="tts_missing_message">Es wurde keine deutsche Offline-Stimme gefunden. Bitte in den Einstellungen unter Text-to-Speech die deutsche Sprachausgabe installieren.</string>
+
+    <!-- TTS problems -->
+    <string name="tts_missing">Sprachausgabe fehlt</string>
+    <string name="tts_missing_message">Es wurde keine passende Offline-Stimme gefunden. Bitte in den Android-Einstellungen unter Text-to-Speech die Sprachausgabe installieren.</string>
     <string name="tts_silent">Kein Ton</string>
     <string name="tts_silent_message">Der Ton ist ausgeschaltet. Bitte die Lautstärke erhöhen und erneut prüfen.</string>
     <string name="tts_failed">Sprachausgabe fehlgeschlagen</string>
@@ -14,4 +16,152 @@
     <string name="open_tts_settings">Einstellungen öffnen</string>
     <string name="retry">Erneut prüfen</string>
     <string name="cancel">Abbrechen</string>
+
+    <!-- First-run language picker -->
+    <string name="language_picker_title">Sprache / Language</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_english">English</string>
+    <string name="language_save_error">Die Sprache konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+
+    <!-- Caregiver settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="back_to_main">Zurück zum Hauptschirm</string>
+    <string name="display_adjust">Anzeige anpassen</string>
+    <string name="voice_adjust">Stimme anpassen</string>
+    <string name="language_adjust">Sprache / Language</string>
+    <string name="spoken_text_adjust">Gesprochenen Text anpassen</string>
+    <string name="button_image">Standardbild</string>
+    <string name="appointments_edit">Termine bearbeiten</string>
+    <string name="settings_appointments_title">Einstellungen / Termine</string>
+    <string name="back_to_settings">Zurück zu Einstellungen</string>
+    <string name="new_appointment">Neuer Termin</string>
+
+    <!-- Kiosk -->
+    <string name="kiosk_reenable">Kiosk wieder aktivieren</string>
+    <string name="kiosk_enable_error">Kiosk konnte nicht aktiviert werden</string>
+    <string name="kiosk_enabled">Kiosk aktiviert</string>
+    <string name="kiosk_end">Kiosk beenden</string>
+    <string name="kiosk_ended">Kiosk beendet</string>
+    <string name="kiosk_end_error">Kiosk konnte nicht beendet werden. Bitte erneut versuchen.</string>
+
+    <!-- Settings summaries -->
+    <string name="display_summary">Nachtruhe: %1$s bis %2$s\nHelligkeit: Tag %3$s, Nacht %4$d %% — %5$s</string>
+    <string name="automatic_device">automatisch wie das Gerät</string>
+    <string name="brightness_value">%1$d %% — %2$s</string>
+    <string name="voice_summary">Stimme: %1$s, %2$d %%</string>
+    <string name="automatic">Automatisch</string>
+    <string name="automatic_recommended">Automatisch (empfohlen)</string>
+    <string name="button_image_summary">Standardbild: %1$s</string>
+    <string name="language_summary">Sprache: %1$s</string>
+    <string name="spoken_text_summary">Gesprochener Text: %1$s</string>
+    <string name="spoken_text_default">Standard</string>
+    <string name="spoken_text_customized_count">%1$d von %2$d Sätzen angepasst</string>
+    <string name="appointments_unreadable_short">Termine konnten nicht gelesen werden.</string>
+
+    <!-- Voice dialog -->
+    <string name="voice">Stimme</string>
+    <string name="voice_missing">Die gespeicherte Stimme ist nicht verfügbar. Es wird automatisch gewählt.</string>
+    <string name="voice_none">Noch keine Offline-Stimme gefunden. Bitte zuerst die Sprachausgabe einrichten.</string>
+    <string name="speed">Geschwindigkeit</string>
+    <string name="listen">Anhören</string>
+    <string name="voice_title">Stimme</string>
+    <string name="save">Speichern</string>
+    <string name="voice_save_error">Die Stimmeinstellung konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+
+    <!-- Language dialog -->
+    <string name="language_title">Sprache / Language</string>
+    <string name="language_change_title">Sprache ändern?</string>
+    <string name="language_change_message">Bereits selbst geschriebene Sätze bleiben in der bisherigen Sprache. Die Standard-Sätze wechseln in die neue Sprache.</string>
+    <string name="language_change_confirm">Sprache ändern</string>
+
+    <!-- Button image dialog -->
+    <string name="selection">Auswahl</string>
+    <string name="button_image_title">Standardbild</string>
+    <string name="image_save_error">Das Bild konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+
+    <!-- Display dialog -->
+    <string name="night_from">Nachtruhe von</string>
+    <string name="night_until">bis</string>
+    <string name="night_same_hint">Beginn und Ende müssen verschieden sein</string>
+    <string name="day_brightness">Helligkeit am Tag</string>
+    <string name="automatic_device_checkbox">Automatisch wie das Gerät</string>
+    <string name="day_too_dark">Sehr dunkel für den Tag</string>
+    <string name="night_brightness">Helligkeit in der Nacht</string>
+    <string name="display_title">Anzeige</string>
+    <string name="display_save_error">Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="apply">Übernehmen</string>
+
+    <!-- Appointment list -->
+    <string name="appointment_write_error">Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="edit_appointment_description">Termin bearbeiten</string>
+    <string name="delete_appointment_description">Termin löschen</string>
+    <string name="no_appointments">Noch keine Termine.</string>
+    <string name="appointments_unreadable">Termine konnten nicht gelesen werden. Die gespeicherten Daten wurden nicht verändert.</string>
+    <string name="reset_appointments">Termine zurücksetzen</string>
+    <string name="reset_appointments_title">Termine zurücksetzen?</string>
+    <string name="reset_appointments_message">Die unlesbaren gespeicherten Termine werden dauerhaft gelöscht.</string>
+    <string name="delete">Löschen</string>
+    <string name="reset_done">Termine zurückgesetzt</string>
+    <string name="reset_error">Die Termine konnten nicht zurückgesetzt werden. Bitte erneut versuchen.</string>
+    <string name="delete_done">Termin gelöscht</string>
+    <string name="delete_unreadable">Termine konnten nicht gelesen werden; nichts wurde gelöscht.</string>
+
+    <!-- Exceptions -->
+    <string name="no_exceptions">Keine Ausnahmen.</string>
+    <string name="remove">Entfernen</string>
+    <string name="exception_remove_error">Ausnahme konnte nicht entfernt werden.</string>
+    <string name="exceptions_title">Ausnahmen — %1$s</string>
+    <string name="add_exception">Ausnahme hinzufügen</string>
+    <string name="close">Schließen</string>
+    <string name="exception_saved">Ausnahme gespeichert</string>
+    <string name="exception_conflict">An diesem Tag findet der Termin nicht statt.</string>
+
+    <!-- Appointment editor -->
+    <string name="appointment_title_label">Titel</string>
+    <string name="appointment_title_hint">Kurzer Name für die Liste, z. B. Abendessen</string>
+    <string name="spoken_sentence_label">Gesprochener Satz</string>
+    <string name="spoken_sentence_hint">Was wird gesagt? z. B. $when gibt es Abendessen.</string>
+    <string name="appointment_image">Bild</string>
+    <string name="appointment_image_standard">Standardbild</string>
+    <string name="placeholders">Platzhalter</string>
+    <string name="insert_placeholder">Platzhalter einfügen</string>
+    <string name="template_invalid_placeholder">Unbekannter Platzhalter: %1$s</string>
+    <string name="template_too_long">Der Satz ist zu lang (höchstens %1$d Zeichen).</string>
+    <string name="template_save_error">Der gesprochene Text konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="template_saved">Gespeichert</string>
+    <string name="template_all_empty">Mindestens ein gesprochener Satz muss bleiben.</string>
+    <string name="template_reset">Auf Standard zurücksetzen</string>
+    <string name="template_reset_title">Gesprochenen Text zurücksetzen?</string>
+    <string name="template_reset_message">Alle gesprochenen Sätze werden auf den Standard dieser Sprache zurückgesetzt.</string>
+    <string name="template_reset_done">Gesprochener Text zurückgesetzt</string>
+    <string name="template_reset_error">Der gesprochene Text konnte nicht zurückgesetzt werden.</string>
+
+    <!-- Spoken text screen -->
+    <string name="spoken_text_title">Gesprochener Text</string>
+    <string name="spoken_text_intro">Diese Sätze hört die Person. Platzhalter wie $date oder $when werden beim Sprechen gefüllt. Mit „Anhören“ prüfen Sie das Ergebnis.</string>
+    <string name="spoken_text_preview">Anhören</string>
+    <string name="spoken_text_save">Speichern</string>
+    <string name="spoken_preview_title">gibt es Abendessen</string>
+    <string name="template_salutation_label">Begrüßung</string>
+    <string name="template_date_label">Datum</string>
+    <string name="template_time_label">Uhrzeit</string>
+    <string name="template_appointment_label">Termin (Standard)</string>
+    <string name="template_no_more_today_label">Kein weiterer Termin heute</string>
+    <string name="template_no_today_label">Kein Termin heute</string>
+    <string name="template_unavailable_label">Termine nicht lesbar</string>
+
+    <!-- Appointment editor rest -->
+    <string name="duration">Dauer</string>
+    <string name="duration_minutes">%1$d Minuten</string>
+    <string name="recurrence">Wiederholung</string>
+    <string name="recurrence_once">Einmalig</string>
+    <string name="recurrence_daily">Täglich</string>
+    <string name="recurrence_weekly">Wöchentlich</string>
+    <string name="new_appointment_title">Neuer Termin</string>
+    <string name="edit_appointment_title">Termin bearbeiten</string>
+    <string name="title_required">Bitte einen Titel eintragen.</string>
+    <string name="past_appointment_title">Termin liegt in der Vergangenheit</string>
+    <string name="past_appointment_message">Der Termin wird nicht angesagt. Trotzdem speichern?</string>
+    <string name="save_anyway">Trotzdem speichern</string>
+    <string name="appointment_unreadable_save">Termine konnten nicht gelesen werden; nichts wurde gespeichert.</string>
 </resources>

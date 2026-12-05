@@ -5,8 +5,8 @@ package com.dementia.whatsnext
  * from already-converted sp values so they can be unit-tested without Canvas.
  *
  * The screen is split into a clock pane (date, time, time of day, stacked and
- * centred) and a button pane holding the tap target. Landscape places them side
- * by side; portrait stacks the clock above the button.
+ * centred) and a picture pane holding a square image. Landscape places them
+ * side by side; portrait stacks the clock above the picture.
  */
 data class ClockLayout(
     val clockCenterX: Float,
@@ -16,13 +16,10 @@ data class ClockLayout(
     val dateTextSize: Float,
     val timeTextSize: Float,
     val periodTextSize: Float,
-    val buttonCenterX: Float,
-    val buttonCenterY: Float,
-    val radius: Float,
-    val ringRadius: Float,
-    val ringStrokeWidth: Float,
-    val buttonTextSize: Float,
-    val hintTextSize: Float
+    val imageLeft: Float,
+    val imageTop: Float,
+    val imageSide: Float,
+    val frameStrokeWidth: Float
 )
 
 object ClockGeometry {
@@ -30,39 +27,34 @@ object ClockGeometry {
     /**
      * How much larger the patient-facing screen is drawn than the nominal
      * sizes. Applied to the sp values in [ClockView] and to the proportional
-     * parts of the layout (rim stroke, line gap); the fit caps below and the
-     * button margin are left unscaled on purpose, because they exist to keep
-     * text and the button inside their pane at any scale.
-     *
-     * Note the button radius is no longer multiplied by this: the button is
-     * limited by [BUTTON_MARGIN_DP], so it is already as large as its pane
-     * allows.
+     * parts of the layout (frame stroke, line gap); the fit caps below and the
+     * image margin are left unscaled on purpose, because they exist to keep
+     * text and the picture inside their pane at any scale.
      */
     const val PATIENT_UI_SCALE = 1.5f
 
     /**
-     * Stroke width of the rim that frames the button, in dp, before scaling.
+     * Stroke width of the square frame around the picture, in dp, before
+     * scaling.
      *
-     * The rim is the only static signal that the disc is something you press,
-     * so it is drawn wide enough to survive reduced contrast sensitivity: 8 dp
-     * is 12 dp at [PATIENT_UI_SCALE], about 2 mm on an 11" tablet, which reads
-     * as a moulded lip rather than a hairline outline. It is scaled with the
-     * button, so it is also given in unscaled dp here.
+     * The frame is the only static signal that the picture is the signpost, so
+     * it is drawn wide enough to survive reduced contrast sensitivity: 8 dp is
+     * 12 dp at [PATIENT_UI_SCALE]. It is scaled with the picture.
      */
-    const val RING_STROKE_DP = 8f
+    const val FRAME_STROKE_DP = 8f
 
     /**
-     * Share of the split axis given to date/time; the rest holds the button.
+     * Share of the split axis given to date/time; the rest holds the picture.
      * Landscape splits the width, portrait the usable height.
      */
     const val CLOCK_PANE_FRACTION = 0.50f
 
-    /** How far the whole button shrinks while a finger is down. */
+    /** How far the whole picture shrinks while a finger is down. */
     private const val PRESSED_SCALE = 0.97f
 
     /**
      * Bottom part of the landscape screen kept free for the spoken
-     * announcement. The clock block and button are centred in the remaining
+     * announcement. The clock block and picture are centred in the remaining
      * area, so a multi-line subtitle does not cover either of them.
      */
     const val SUBTITLE_RESERVE_FRACTION = 0.08f
@@ -78,16 +70,20 @@ object ClockGeometry {
     private const val LINE_GAP_FRACTION = 0.035f
 
     /**
-     * Breathing room between the rim and the edge of the button pane, in dp.
-     * This is a margin against the screen edge, not a size, so it is not scaled
-     * with [PATIENT_UI_SCALE]; without it the button grew until its rim sat
-     * 16 dp from the edge while the clock text kept a much wider inset.
-     * On a pane too small for it, the margin falls back to a tenth of the pane.
+     * Breathing room between the picture pane edge and the picture/frame, in dp.
+     * This is a margin against the screen edge, not a size, so it is not
+     * scaled with [PATIENT_UI_SCALE].
      */
-    private const val BUTTON_MARGIN_DP = 32f
+    private const val IMAGE_MARGIN_DP = 32f
 
-    /** The button may never take more than this share of its pane as margin. */
-    private const val MAX_BUTTON_MARGIN_FRACTION = 0.10f
+    /** The picture may never take more than this share of its pane as margin. */
+    private const val MAX_IMAGE_MARGIN_FRACTION = 0.10f
+
+    /**
+     * The side gap may never exceed this share of the picture pane, so a very
+     * tall pane cannot shrink the picture below half the pane width.
+     */
+    private const val MAX_SIDE_MARGIN_FRACTION = 0.25f
 
     /**
      * Width caps, as a share of the clock pane. These are measured fit limits,
@@ -116,9 +112,7 @@ object ClockGeometry {
         uiScale: Float,
         spDate: Float,
         spTime: Float,
-        spPeriod: Float,
-        spButton: Float,
-        spHint: Float
+        spPeriod: Float
     ): ClockLayout {
         val portrait = height > width
         val reserve = if (portrait) {
@@ -129,15 +123,15 @@ object ClockGeometry {
         val contentHeight = height * (1f - reserve)
 
         // Landscape keeps the original side-by-side split. Portrait stacks the
-        // same two panes vertically: clock on top, button below.
+        // same two panes vertically: clock on top, picture below.
         val clockPaneWidth = if (portrait) width else width * CLOCK_PANE_FRACTION
         val clockPaneHeight = if (portrait) {
             contentHeight * CLOCK_PANE_FRACTION
         } else {
             height
         }
-        val buttonPaneWidth = if (portrait) width else width - clockPaneWidth
-        val buttonPaneHeight = if (portrait) {
+        val picturePaneWidth = if (portrait) width else width - clockPaneWidth
+        val picturePaneHeight = if (portrait) {
             contentHeight - clockPaneHeight
         } else {
             height
@@ -161,28 +155,58 @@ object ClockGeometry {
             clockPaneHeight * PERIOD_HEIGHT_CAP
         )
 
+        // The picture pane holds one square image, as large as its pane and
+        // margins allow. The picture is centred, so on a tall pane its vertical
+        // gap is larger than its side gap; the side gap is raised to that
+        // vertical gap (capped at a quarter of the pane width) so the picture
+        // does not hug the right edge. The picture gets a little smaller and
+        // the vertical gap grows, but it stays centred.
+        val frameStroke = FRAME_STROKE_DP * density * uiScale
+        val paneSide = minOf(picturePaneWidth, picturePaneHeight)
+        val baseMargin = minOf(IMAGE_MARGIN_DP * density, paneSide * MAX_IMAGE_MARGIN_FRACTION)
+        val provisionalSide = maxOf(
+            0f,
+            minOf(picturePaneWidth - 2f * baseMargin, picturePaneHeight - 2f * baseMargin)
+        )
+        val areaHeight = if (portrait) picturePaneHeight else contentHeight
+        val verticalGap = maxOf(0f, (areaHeight - provisionalSide) / 2f)
+        val sideMargin = minOf(verticalGap, picturePaneWidth * MAX_SIDE_MARGIN_FRACTION)
+        val margin = maxOf(baseMargin, sideMargin)
+        val imageSide = maxOf(
+            0f,
+            minOf(picturePaneWidth - 2f * margin, picturePaneHeight - 2f * margin)
+        )
+
+        val paneLeft = if (portrait) 0f else clockPaneWidth
+        val paneTop = if (portrait) clockPaneHeight else 0f
+        val imageLeft = paneLeft + (picturePaneWidth - imageSide) / 2f
+        // Landscape centres the picture in the area above the subtitle reserve;
+        // portrait centres it inside the lower pane.
+        val imageTop = if (portrait) {
+            paneTop + maxOf(0f, (picturePaneHeight - imageSide) / 2f)
+        } else {
+            maxOf(0f, (contentHeight - imageSide) / 2f)
+        }
+
         val gap = clockPaneHeight * LINE_GAP_FRACTION * uiScale
         val dateLine = dateTextSize * lineHeightFactor
         val timeLine = timeTextSize * lineHeightFactor
         val periodLine = periodTextSize * lineHeightFactor
         val blockHeight = dateLine + gap + timeLine + gap + periodLine
-        val clockAreaHeight = if (portrait) clockPaneHeight else contentHeight
-        // Clamped so a very short view loses the bottom margin instead of
-        // pushing the date off the top edge.
-        val top = maxOf(0f, (clockAreaHeight - blockHeight) / 2f)
+        // Landscape centres the date/time block on the picture itself, so both
+        // panes read as one row. Portrait centres it in the upper pane. Clamped
+        // so a very short view loses the bottom margin instead of pushing the
+        // date off the top edge.
+        val top = if (portrait) {
+            maxOf(0f, (clockPaneHeight - blockHeight) / 2f)
+        } else {
+            maxOf(0f, (imageTop + imageSide / 2f) - blockHeight / 2f)
+        }
 
         val clockCenterX = if (portrait) width / 2f else clockPaneWidth / 2f
         val dateY = top + dateLine / 2f
         val timeY = dateY + dateLine / 2f + gap + timeLine / 2f
         val periodY = timeY + timeLine / 2f + gap + periodLine / 2f
-
-        val ringStroke = RING_STROKE_DP * density * uiScale
-        val paneSide = minOf(buttonPaneWidth, buttonPaneHeight)
-        val buttonMargin = minOf(
-            BUTTON_MARGIN_DP * density,
-            paneSide * MAX_BUTTON_MARGIN_FRACTION
-        )
-        val radius = maxOf(0f, paneSide / 2f - ringStroke - buttonMargin)
 
         return ClockLayout(
             clockCenterX = clockCenterX,
@@ -192,28 +216,16 @@ object ClockGeometry {
             dateTextSize = dateTextSize,
             timeTextSize = timeTextSize,
             periodTextSize = periodTextSize,
-            buttonCenterX = if (portrait) {
-                width / 2f
-            } else {
-                clockPaneWidth + buttonPaneWidth / 2f
-            },
-            buttonCenterY = if (portrait) {
-                clockPaneHeight + buttonPaneHeight / 2f
-            } else {
-                contentHeight / 2f
-            },
-            radius = radius,
-            ringRadius = radius + ringStroke / 2f,
-            ringStrokeWidth = ringStroke,
-            buttonTextSize = minOf(spButton, radius * 0.30f),
-            hintTextSize = minOf(spHint, radius * 0.18f)
+            imageLeft = imageLeft,
+            imageTop = imageTop,
+            imageSide = imageSide,
+            frameStrokeWidth = frameStroke
         )
     }
 
     /**
-     * Scale for the whole button while a finger is down. Rim, fill and labels
-     * shrink together, so the rim stays flush and the press reads as the button
-     * being pushed rather than as a gap opening around it.
+     * Scale for the picture while a finger is down. Frame and image shrink
+     * together, so the frame stays flush with the image edge.
      */
     fun pressScale(pressed: Boolean): Float =
         if (pressed) PRESSED_SCALE else 1f

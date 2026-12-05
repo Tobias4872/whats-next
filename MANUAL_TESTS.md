@@ -5,9 +5,10 @@ with Android services). The project has no instrumentation tests, so this file
 also covers UI wiring that JVM tests cannot reach.
 
 Do **not** duplicate pure logic here. `./gradlew test` covers announcement
-wording, appointment scheduling and mutations, exceptions, JSON parsing and
+wording in both languages, spoken templates and placeholders, language
+resolution, appointment scheduling and mutations, exceptions, JSON parsing and
 migration rules, clock text, geometry, palette contrast, touch policy, TTS
-selection, speech settings, kiosk coordination, boot policy, and the button
+selection, speech settings, kiosk coordination, boot policy, and the picture
 catalog. Add new logic checks there instead.
 
 Record for each run:
@@ -25,12 +26,36 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -s WhatsNext
 ```
 
+## 0. First-run language
+
+### LANG-1 — First launch picker
+- [ ] Clear app data or install fresh.
+- [ ] Launch the app: a bilingual “Sprache / Language” screen offers “Deutsch”
+      and “English”; no clock is shown yet.
+- [ ] Choose “Deutsch”; the caregiver UI, clock date/period, spoken defaults, and
+      TTS language are German.
+- [ ] Restart the app; the picker does not reappear.
+- [ ] Clear app data again and choose “English”; the same checks apply in
+      English, including the clock date and the time-of-day label.
+
+### LANG-2 — Change language later
+- [ ] Open the caregiver screen and choose “Sprache / Language”.
+- [ ] Change the language; a warning explains that already-written spoken text
+      stays in the old language.
+- [ ] Confirm; the caregiver UI switches immediately after the activity
+      recreates.
+- [ ] Untouched default sentences are in the new language; customized sentences
+      remain exactly as written.
+- [ ] Return to the clock; the date, period, announcements, and TTS voice use the
+      new language.
+
 ## 1. Offline TTS
 
-### TTS-1 — Normal German speech
-- [ ] Install a German offline voice in Android's text-to-speech settings.
-- [ ] Launch the app and tap the circle.
-- [ ] The full announcement is spoken.
+### TTS-1 — Normal speech in the chosen language
+- [ ] Install a German or English offline voice in Android's text-to-speech
+      settings, matching the language chosen at first launch.
+- [ ] Launch the app and tap the picture.
+- [ ] The full announcement is spoken in that language.
 - [ ] There is a short pause of about 500 ms between sentences.
 - [ ] `adb logcat -s WhatsNext` shows the selected voice with `network=false`.
 - [ ] No `ERROR_NETWORK` or network fallback is logged.
@@ -41,7 +66,7 @@ adb logcat -s WhatsNext
 - [ ] Speech still works with the installed offline voice.
 
 ### TTS-3 — Init failure / missing voice
-- [ ] Remove the German offline voice or disable the TTS engine.
+- [ ] Remove the offline voice for the chosen language or disable the TTS engine.
 - [ ] Launch and tap immediately, before initialization finishes.
 - [ ] “Einen Moment …” disappears.
 - [ ] The setup dialog appears; the loading text does not remain stuck.
@@ -62,18 +87,18 @@ This needs a TTS engine that never calls back; it is not always reproducible.
 - [ ] A flushed utterance must not raise a false error dialog.
 
 ### TTS-6 — Muted stream and runtime failure
-- [ ] Set media volume to 0; tap the circle.
+- [ ] Set media volume to 0; tap the picture.
 - [ ] A “Kein Ton” dialog appears; nothing is spoken.
 - [ ] Raise the volume, choose “Erneut prüfen”; the announcement is spoken.
 - [ ] With volume up, if the TTS engine can be stopped or disabled at runtime,
-      tap the circle; a “Sprachausgabe fehlgeschlagen” dialog appears.
+      tap the picture; a “Sprachausgabe fehlgeschlagen” dialog appears.
 - [ ] Choose “Erneut prüfen”; the activity recreates and speech works again.
 
 ### TTS-7 — Voice and rate settings
 - [ ] Wait for TTS to initialize, then open the caregiver screen and choose
-      “Sprache anpassen”.
-- [ ] The voice list contains “Automatisch” plus only installed offline German
-      voices.
+      “Stimme anpassen” / “Adjust voice”.
+- [ ] The voice list contains “Automatisch” plus only installed offline voices
+      for the chosen language.
 - [ ] Select a voice and 70 % rate; choose “Anhören”. The preview uses that voice
       and slower rate.
 - [ ] Save; return to the clock and tap. The announcement uses the selected voice
@@ -158,20 +183,19 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 
 ### SCREEN-1 — Full screen and orientation
 - [ ] Auto rotate is enabled; rotating the tablet switches orientation.
-- [ ] Landscape: date/time on the left, button on the right.
-- [ ] Portrait: date/time at the top, button at the bottom.
+- [ ] Landscape: date/time on the left, picture on the right.
+- [ ] Portrait: date/time at the top, picture at the bottom.
 - [ ] Rotate between the two; nothing overlaps and the spoken announcement
-      stays below the button.
+      stays below the picture.
 - [ ] The caregiver screen opens in both orientations and its dialogs fit.
 - [ ] No status/navigation bars; a swipe reveals transient bars.
 - [ ] Clock updates every second.
 - [ ] The screen stays on while the app is open.
 
 ### SCREEN-2 — Day/night palette
-- [ ] By day the button fill is the day background, not green; the rim still
-      marks the button.
+- [ ] By day the picture frame is its day colour and stands out from the page.
 - [ ] Set the device time to 22:00; colors and brightness switch to night.
-- [ ] The button fill is the dark night background; the rim still marks it.
+- [ ] The picture frame switches to its night colour; the picture stays readable.
 - [ ] Set it to 07:00; colors and brightness switch back.
 - If changing time is restricted on the test device, note that instead.
 
@@ -184,16 +208,27 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Launching Whats Next works normally.
 - [ ] With kiosk on, Home returns to Whats Next.
 
-### SCREEN-4 — Button rim and press
-- [ ] The rim reads as the button's edge, one continuous band with no gap
-      between the disc and the rim; it must not look like a glow or a halo.
-- [ ] Step back or squint until the clock text stops being readable; the rim is
-      still distinguishable from the background.
-- [ ] Hold a finger down anywhere on the screen: the whole button (disc, rim and
-      both labels) shrinks slightly and the disc darkens.
-- [ ] At 22:00 the same press brightens the rim instead; the dark disc stays
-      unchanged.
-- [ ] Let go: the button returns to rest and the announcement starts.
+### SCREEN-4 — Picture frame and press
+- [ ] The frame reads as the picture's edge, one continuous band with no gap;
+      it must not look like a glow or a halo.
+- [ ] Step back or squint until the clock text stops being readable; the frame
+      is still distinguishable from the background.
+- [ ] Hold a finger down anywhere on the screen: the picture and frame shrink
+      slightly, and by day the frame darkens.
+- [ ] At 22:00 the same press brightens the frame instead.
+- [ ] Let go: the picture returns to rest and the announcement starts.
+- [ ] With no relevant appointment the default calendar picture is shown, with
+      no text under it.
+- [ ] With a relevant appointment that has its own picture, that picture is
+      shown, with no text under it.
+- [ ] Let the appointment window pass; the picture returns to the default
+      without a relaunch.
+- [ ] After 18:00 with nothing left today, the evening calendar is shown, even
+      when tomorrow has an appointment.
+- [ ] At 19:00, add an appointment later that evening; its picture is shown
+      instead of the evening calendar.
+- [ ] Wait past midnight: the evening calendar is replaced by the default
+      picture, or by the next appointment's picture when the new day has one.
 
 ## 5. Caregiver UI
 
@@ -205,8 +240,9 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       outlined button with a back arrow, distinct from the filled action
       buttons.
 - [ ] The order is: display summary, “Anzeige anpassen”, voice summary,
-      “Sprache anpassen”, picture summary, “Bild für die Taste”, appointment
-      summary, “Termine bearbeiten”.
+      “Stimme anpassen”, language summary, “Sprache / Language”, spoken-text
+      summary, “Gesprochenen Text anpassen”, picture summary, “Standardbild”,
+      appointment summary, “Termine bearbeiten”.
 - [ ] The display summary has a visible small gap between the night and
       brightness lines.
 - [ ] The appointment summary counts one-time, daily, and weekly appointments;
@@ -221,9 +257,14 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       Einstellungen”, using the same outlined back style.
 - [ ] The appointment list is below the back button; “Neuer Termin” is below the
       list.
-- [ ] Add a one-time appointment with title, date, time, and duration; it
-      appears in the list.
-- [ ] An empty title is stored as “Termin”.
+- [ ] Add a one-time appointment with a short title, spoken sentence, picture,
+      date, time, and duration; it appears in the list.
+- [ ] An empty title is refused; the dialog stays open.
+- [ ] The spoken-sentence field is prefilled with `$when $title.`; the
+      placeholder button inserts a token at the cursor; the speaker previews the
+      draft sentence.
+- [ ] The picture row shows the effective thumbnail; “Bild” lists “Standardbild”
+      plus the bundled pictures and updates the thumbnail when picked.
 - [ ] All duration choices work: 15, 30, 45, 60, 90, 120 minutes.
 - [ ] Create a daily and a weekly series; both save and show the expected
       schedule label.
@@ -278,25 +319,56 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       at 22:00 at 15 % and uses the device brightness by day.
 - [ ] `adb logcat -s WhatsNext` shows `display settings DisplaySettings(…)`.
 
-### ADMIN-7 — Button image
-- [ ] The caregiver screen shows `Bild: Standard (Tippen um zu hören)`.
-- [ ] Open “Bild für die Taste”; the dialog lists “Standard”, “Blauer Vogel”
-      and “Rote Rosen” and shows a preview for the selected image.
-- [ ] Save “Blauer Vogel”; return to the clock. The right-hand circle shows the
-      image, no text or hint, and the warm amber rim remains visible.
-- [ ] Transparent areas of the image show the page background, not green, in
-      both day and night.
-- [ ] At night, the rim uses its lighter night colour.
-- [ ] Press and hold the image; the rim changes to its pressed colour, the image
-      shrinks, and releasing still speaks.
-- [ ] Save “Rote Rosen”; by day the rim is dark `#252627` and pressed is
-      `#F6003E`. At night the rim is rose `#D96B86` and pressed is light pink
+### ADMIN-7 — Default picture and per-appointment picture
+- [ ] The caregiver screen shows `Standardbild: Kalender`.
+- [ ] Open “Standardbild”; the dialog lists the bundled pictures (“Kalender”,
+      “Frühstück”, “Mittagessen”, “Abendessen”, “Lesen”, “Singen”, “Fußpflege”,
+      “Friseur”, “Blauer Vogel”, “Rote Rosen”) and shows a preview for the
+      selected picture.
+- [ ] Save “Blauer Vogel”; return to the clock. With no relevant appointment the
+      right-hand square shows the bird, with no text under it.
+- [ ] Transparent areas of the image show the page background in both day and
+      night.
+- [ ] At night, the frame uses its lighter night colour.
+- [ ] Press and hold the picture; the frame changes to its pressed colour, the
+      picture shrinks, and releasing still speaks.
+- [ ] Save “Rote Rosen”; by day the frame is dark `#252627` and pressed is
+      `#F6003E`. At night the frame is rose `#D96B86` and pressed is light pink
       `#FFB3C6`.
-- [ ] Force-stop and relaunch; the selected image remains selected.
-- [ ] Reopen the dialog, choose “Standard”, and save; the text circle returns.
-- [ ] Tap the image circle anywhere: the whole-screen tap target still speaks.
+- [ ] Force-stop and relaunch; the selected default picture remains selected.
+- [ ] Edit an appointment, choose a picture other than the default, and save.
+      When that appointment is relevant, the clock shows its picture.
+- [ ] Choose “Standardbild” in the appointment editor: the global default is
+      used again while the appointment is relevant.
+- [ ] Tap the picture anywhere: the whole-screen tap target still speaks.
 - [ ] `adb logcat -s WhatsNext` shows `button image 'blue_bird'` or
-      `button image 'red_roses'` after the respective save.
+      `button image 'red_roses'` after the respective default save.
+
+### ADMIN-8 — Spoken text editor
+- [ ] Open “Gesprochenen Text anpassen”; the seven fields show the language
+      defaults.
+- [ ] Change the greeting to “Hallo Mama, hallo Papa.”; save; return to the clock
+      and tap. The new greeting is spoken first.
+- [ ] Edit the appointment fallback to a different sentence using `$when` and
+      `$title`; “Anhören” speaks the full draft paragraph.
+- [ ] Insert a placeholder with the button; it appears at the cursor.
+- [ ] Enter an unknown placeholder such as `$foo`; saving is refused with a
+      visible message and the screen stays open.
+- [ ] Enter a sentence longer than the cap; saving is refused.
+- [ ] Save, force-stop, relaunch; the edited sentences survive.
+- [ ] “Auf Standard zurücksetzen”; confirm; all seven fields return to the
+      language defaults and the clock uses them again.
+- [ ] Change the language; uncustomized fields follow the new language, while
+      customized fields remain in the old language.
+
+### ADMIN-9 — Custom appointment sentence
+- [ ] Edit an appointment’s spoken sentence to `$when gibt es Abendessen.`
+      (German) or `$when dinner is served.` (English); save.
+- [ ] Tap the clock when that appointment is relevant; the custom sentence is
+      spoken, not the default wrapper.
+- [ ] Write a complete sentence without `$when`; the time is omitted as written.
+- [ ] Leave the spoken sentence at the default `$when $title.`; the appointment
+      keeps following the global default after a global template change.
 
 ## 6. Upgrade / data-loss check
 
@@ -324,7 +396,18 @@ Only if an APK with required `duration` but without recurrence is available:
 - [ ] Add a daily and a weekly series; both save and appear in the list.
 - [ ] No existing appointment was changed or lost.
 
-### DATA-3 — Write failure (emulator with adb root)
+### DATA-3 — Pre-template schema
+Only if an APK before spoken templates is available:
+- [ ] Install the older APK and add an appointment titled `gibt es Abendessen`.
+- [ ] Install the new APK with `adb install -r`.
+- [ ] The title is unchanged and the appointment is readable.
+- [ ] Tapping the clock still speaks the old-style sentence
+      “Um … gibt es Abendessen.”
+- [ ] Editing the appointment prefills the spoken sentence with `$when $title.`;
+      saving without changes keeps the default behaviour.
+- [ ] No existing appointment was lost or rewritten.
+
+### DATA-4 — Write failure (emulator with adb root)
 Needs a `google_apis` image so `adb root` works. Restore permissions afterwards.
 - [ ] Add an appointment so `shared_prefs/whatsnext.xml` exists.
 - [ ] `adb root`

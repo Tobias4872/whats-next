@@ -19,9 +19,10 @@ private const val SENTENCE_PAUSE_MS = 500L
 /**
  * Thin wrapper around Android's native TextToSpeech service.
  *
- * Only **offline** German voices are accepted. If the device has no installed
- * offline German voice, [setupRequired] becomes true and the UI shows a setup
- * dialog instead of silently falling back to a network voice.
+ * Only **offline** voices for the active [LanguagePack] are accepted. If the
+ * device has no installed offline voice for that language, [setupRequired]
+ * becomes true and the UI shows a setup dialog instead of silently falling back
+ * to a network voice.
  *
  * The caregiver can choose a preferred offline voice and rate through
  * [SpeechSettings]; [updateSettings] applies them live or stores them for the
@@ -32,6 +33,7 @@ private const val SENTENCE_PAUSE_MS = 500L
  */
 class TtsController(
     context: Context,
+    private val pack: LanguagePack,
     private val onReady: (Boolean) -> Unit
 ) {
 
@@ -46,8 +48,9 @@ class TtsController(
     private var speechSettings: SpeechSettings = SpeechSettingsStore.read(context)
 
     /**
-     * Offline German voices exposed for the caregiver screen. Empty until the
-     * engine is initialized; entries are ranked by [VoiceRanking].
+     * Offline voices for the active language exposed for the caregiver screen.
+     * Empty until the engine is initialized; entries are ranked by
+     * [VoiceRanking].
      */
     @Volatile
     var availableVoices: List<VoiceInfo> = emptyList()
@@ -63,9 +66,9 @@ class TtsController(
         private set
 
     /**
-     * True when TTS cannot speak because the engine failed, German is missing,
-     * or no installed offline German voice was found. The UI should open the
-     * Android text-to-speech settings.
+     * True when TTS cannot speak because the engine failed, the active language
+     * is missing, or no installed offline voice was found. The UI should open
+     * the Android text-to-speech settings.
      */
     @Volatile
     var setupRequired: Boolean = false
@@ -136,31 +139,33 @@ class TtsController(
 
         Log.i(TAG, "defaultEngine=${engine.defaultEngine}")
 
-        val languageResult = engine.setLanguage(Locale.GERMANY)
+        val baseLocale = Locale.forLanguageTag(pack.language.code)
+        val languageResult = engine.setLanguage(baseLocale)
         Log.i(
             TAG,
-            "setLanguage(de_DE) -> $languageResult (${languageResultName(languageResult)})"
+            "setLanguage($baseLocale) -> $languageResult (${languageResultName(languageResult)})"
         )
         if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
             languageResult == TextToSpeech.LANG_NOT_SUPPORTED
         ) {
-            markSetupRequired("German language data is missing or unsupported")
+            markSetupRequired("Language data for ${pack.language.code} is missing or unsupported")
             return
         }
 
-        availableVoices = discoverOfflineGermanVoices(engine)
+        availableVoices = discoverOfflineVoices(engine, pack.language.code)
         if (availableVoices.isEmpty()) {
-            markSetupRequired("No usable offline German voice found")
+            markSetupRequired("No usable offline voice found for ${pack.language.code}")
             return
         }
 
-        val voice = selectOfflineGermanVoice(
+        val voice = selectOfflineVoice(
             engine,
             availableVoices,
-            speechSettings.voiceName
+            speechSettings.voiceName,
+            pack.language.code
         )
         if (voice == null) {
-            markSetupRequired("No usable offline German voice found")
+            markSetupRequired("No usable offline voice found for ${pack.language.code}")
             return
         }
 
@@ -315,10 +320,11 @@ class TtsController(
         val engine = tts
         if (!isReady || engine == null) return
 
-        val voice = selectOfflineGermanVoice(
+        val voice = selectOfflineVoice(
             engine,
             availableVoices,
-            speechSettings.voiceName
+            speechSettings.voiceName,
+            pack.language.code
         )
         activeVoice = voice?.toVoiceInfo()
         engine.setSpeechRate(speechSettings.rate)
@@ -379,7 +385,7 @@ class TtsController(
         onReady(false)
     }
 
-    private fun discoverOfflineGermanVoices(engine: TextToSpeech): List<VoiceInfo> {
+    private fun discoverOfflineVoices(engine: TextToSpeech, language: String): List<VoiceInfo> {
         val allVoices = engine.voices
         Log.i(TAG, "engine voices=${allVoices?.size ?: 0}")
 
@@ -396,17 +402,17 @@ class TtsController(
             }
 
         val voices = allVoices?.map { it.toVoiceInfo() }.orEmpty()
-        val germanVoices = voices.filter { it.language == "de" }
-        val offlineVoices = germanVoices.filterNot { it.networkRequired }
-        Log.i(TAG, "German voices=${germanVoices.size}, offline=${offlineVoices.size}")
+        val languageVoices = voices.filter { it.language == language }
+        val offlineVoices = languageVoices.filterNot { it.networkRequired }
+        Log.i(TAG, "$language voices=${languageVoices.size}, offline=${offlineVoices.size}")
 
-        val candidates = VoiceRanking.candidates(voices)
+        val candidates = VoiceRanking.candidates(voices, language)
         if (candidates.isNotEmpty()) return candidates
 
         // Some engines do not enumerate voices. If setLanguage already picked
-        // an offline German voice, expose and accept that one.
+        // an offline voice for this language, expose and accept that one.
         val current = engine.voice?.takeIf {
-            it.locale.language == "de" && !it.isNetworkConnectionRequired
+            it.locale.language == language && !it.isNetworkConnectionRequired
         }
         Log.i(
             TAG,
@@ -416,13 +422,14 @@ class TtsController(
         return listOfNotNull(current?.toVoiceInfo())
     }
 
-    private fun selectOfflineGermanVoice(
+    private fun selectOfflineVoice(
         engine: TextToSpeech,
         candidates: List<VoiceInfo>,
-        preferredName: String?
+        preferredName: String?,
+        language: String
     ): Voice? {
         val voicesByName = engine.voices?.associateBy { it.name }.orEmpty()
-        for (candidate in VoiceRanking.orderedCandidates(candidates, preferredName)) {
+        for (candidate in VoiceRanking.orderedCandidates(candidates, preferredName, language)) {
             val voice = voicesByName[candidate.name] ?: continue
             val result = engine.setVoice(voice)
             Log.i(
@@ -436,7 +443,7 @@ class TtsController(
         }
 
         // Some engines do not enumerate voices. If setLanguage already picked
-        // an offline German voice, accept that one.
+        // an offline voice for this language, accept that one.
         val current = engine.voice
         Log.i(
             TAG,
@@ -444,7 +451,7 @@ class TtsController(
                 "locale=${current?.locale} network=${current?.isNetworkConnectionRequired}"
         )
         return current?.takeIf {
-            it.locale.language == "de" && !it.isNetworkConnectionRequired
+            it.locale.language == language && !it.isNetworkConnectionRequired
         }
     }
 

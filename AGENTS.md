@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Native Android app (`com.dementia.whatsnext`) for a German-speaking person with
-dementia: a full-screen clock/date/time-of-day, tap-to-speak German
-announcements, local appointments, optional device-owner kiosk. No browser,
+Native Android app (`com.dementia.whatsnext`) for a person living with
+dementia: a full-screen clock/date/time-of-day, tap-to-speak announcements in
+German or English, local appointments, optional device-owner kiosk. No browser,
 WebView, web server, analytics, or `INTERNET` permission.
 
 ## Toolchain and environment
@@ -78,8 +78,9 @@ after editing, and only `config.ini` is editable — `hardware-qemu.ini` in the
 same directory is regenerated from it. To see whether the IME is actually
 raised: `adb shell dumpsys input_method | grep -E "mInputShown|mServedView"`.
 
-Stock `google_apis` images ship no offline German voice, so the TTS setup dialog
-is expected there. Verify TTS, kiosk and boot on the tablet (`MANUAL_TESTS.md`).
+Stock `google_apis` images ship no offline German or English voice, so the TTS
+setup dialog is expected there. Verify TTS, kiosk and boot on the tablet
+(`MANUAL_TESTS.md`).
 
 ## Commands
 
@@ -117,34 +118,47 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 ## Architecture
 
 - `MainActivity`: HOME + LAUNCHER, orientation-aware (landscape side-by-side,
-  portrait clock above button), immersive, keep-screen-on; builds the view tree
+  portrait clock above picture), immersive, keep-screen-on; builds the view tree
   in code.
-- `ClockView`: Canvas drawing of date/time/period/circle; text lives in
-  `ClockText`, layout math in `ClockGeometry`; optional bundled image inside the
-  tap circle.
-- `ButtonImageCatalog` + `ButtonImageStore`: fixed bundled button images and the
-  persisted selection; no image means the default text circle.
+- `ClockView`: Canvas drawing of date/time/period and the square picture; text
+  lives in `ClockText`, layout math in `ClockGeometry`; the picture is a bundled
+  asset chosen per appointment or as a default.
+- `ButtonImageCatalog` + `ButtonImageStore`: fixed bundled pictures and the
+  persisted default; every id resolves to an entry, unknown ids fall back to
+  `calendar`.
+- `ScreenVisualPolicy`: pure decision which picture the patient screen shows,
+  built from the same `AnnouncementPlanner` plan as the speech.
 - `TouchGesture`: pure tap policy; `TouchGestureTest` guards it.
 - `TouchTracker`: pure MotionEvent state machine behind `TouchGesture`.
-- `AnnouncementBuilder`: pure German wording.
+- `AnnouncementPlanner`: pure, language-free decision of what is relevant
+  (now/soon/later/tomorrow, no-more/no-today).
+- `AnnouncementRenderer`: fills caregiver templates with language-pack values.
+- `AnnouncementBuilder`: compatibility facade over planner + renderer; keeps the
+  old German defaults and tests.
 - `AnnouncementComposer`: pure load-result → spoken paragraph decision.
+- `LanguagePack` + `GermanLanguagePack`/`EnglishLanguagePack`: words, ordinals,
+  date/time phrases, and caregiver-list labels.
+- `SpokenTemplates` + `SpokenTemplateStore` + `SpokenTemplateEngine`: editable
+  spoken sentences, durable storage, `$placeholder` substitution and validation.
+- `AppLanguage` + `AppLanguageResolver`: first-run language choice, system
+  fallback before the choice, and locale-wrapped activity contexts.
 - `NightMode`, `TtsTapPolicy`/`AudioAudibility`, `AppointmentPresentation`
   (ordering, labels, duration choices, defaults, past warning), `AdminScreenState`,
   `KioskUiState`, and `BootPolicy`: pure decisions shared by activities/receivers.
-- `Appointment`: template with start, title, duration, `Recurrence`, and
-  `excludedDates`.
+- `Appointment`: template with start, title, optional `spokenTemplate`, duration,
+  `Recurrence`, and `excludedDates`.
 - `AppointmentSchedule`: pure expansion of templates into concrete occurrences;
   daily/weekly recurrence and skipped dates.
 - `AppointmentMutations`: pure add/update/delete/exception validation.
 - `AppointmentStore`: JSON codec + orchestration; storage goes through
   `AppointmentPersistence`, with `SharedPreferencesAppointmentPersistence` as the
   Android adapter.
-- `TtsController`: native `TextToSpeech`, offline German voices only; ranking,
-  init-race, and utterance-state logic live in `TtsSelection`.
+- `TtsController`: native `TextToSpeech`, offline voices only for the chosen
+  language; ranking, init-race, and utterance-state logic live in `TtsSelection`.
 - `SpeechSettings` + `SpeechSettingsStore`: caregiver rate and preferred offline
   voice; `AdminActivity` edits and previews, `TtsController` applies.
-- `AdminActivity`: caregiver settings page with a separate `Termine` subpage for
-  the variable appointment list; 3 s top-left long-press; handles common
+- `AdminActivity`: caregiver settings page with separate `Termine` and
+  `Gesprochener Text` subpages; 3 s top-left long-press; handles common
   configuration changes without recreating.
 - `KioskCoordinator` + `KioskPolicy`: pure enable/disable ordering and durability;
   `AndroidKioskPolicy` is the DevicePolicyManager/Activity adapter.
@@ -157,16 +171,18 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 ## Invariants
 
 - **Offline TTS only.** Never select `isNetworkConnectionRequired` voices or
-  fall back to the network. If no offline German voice exists, keep
-  `setupRequired` true, log why, and show the setup dialog / retry.
+  fall back to the network. If no offline voice exists for the chosen language,
+  keep `setupRequired` true, log why, and show the setup dialog / retry.
 - **Speech profile is caregiver-controlled but safe.** The caregiver may choose
-  a rate from 70–115% in 5% steps and a preferred offline German voice. The
-  voice list must never include network voices. If the preferred voice is
-  missing, fall back to the automatic ranking; persist with `commit()` and
-  restore the previous profile on failure. `MainActivity` picks up changes on
-  resume; the caregiver preview is temporary until saved.
+  a rate from 70–115% in 5% steps and a preferred offline voice for the chosen
+  language. The voice list must never include network voices or voices for a
+  different language. If the preferred voice is missing, fall back to the
+  automatic ranking; persist with `commit()` and restore the previous profile on
+  failure. `MainActivity` picks up changes on resume; the caregiver preview is
+  temporary until saved.
 - **TTS init failure is visible.** `TtsController` times out after 8 s; on
-  failure, hide the "Einen Moment" subtitle and show the setup dialog.
+  failure, hide the loading subtitle (“Einen Moment …” / “One moment …”) and show
+  the setup dialog.
 - **TTS runtime failure is visible.** A muted media stream or a
   `speak`/`onError` failure must show a dialog with a retry (`recreate()` for
   engine errors, a volume re-check for a muted stream). Never fail silently.
@@ -177,12 +193,13 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   sentences. Do not split ordinal dates such as “4. Dezember”. Only the final
   sentence completes the announcement callback.
 - **Appointment loads are fail-safe.** `duration` is required; no `optInt`, no
-  migration. `recurrence` and `excludedDates` are optional on read so old data
-  loads as one-time with no exceptions. Parse failures return
-  `AppointmentLoadResult.Failed`; `add`/`delete`/exception changes must not
-  overwrite unreadable data. The admin screen offers an explicit reset. An
-  unreadable load must never be announced as “Heute ist kein Termin”; speak the
-  date/time and ask for a caregiver instead (`AnnouncementBuilder.buildUnavailable`).
+  migration. `recurrence`, `excludedDates`, and `spokenTemplate` are optional on
+  read so old data loads as one-time with no exceptions and the default spoken
+  sentence. Parse failures return `AppointmentLoadResult.Failed`;
+  `add`/`delete`/exception changes must not overwrite unreadable data. The admin
+  screen offers an explicit reset. An unreadable load must never be announced as
+  “Heute ist kein Termin”; speak the date/time and ask for a caregiver instead
+  (`AnnouncementBuilder.buildUnavailable`).
 - **Appointment and kiosk writes are durable.** Appointment mutations and the
   `kiosk_disabled` flag use `commit()` and check the result; never `apply()`.
   On failure, restore the previous in-memory value, tell the caregiver, and do
@@ -200,17 +217,18 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   with `AppointmentSchedule` for today and tomorrow before `AnnouncementBuilder`
   runs. A recurring series may start in the past as long as an occurrence is
   still upcoming.
-- **Announcement window:** "Gleich" within 30 min before start; "Jetzt" from
-  start until `min(duration / 3, 15 min)`; afterwards ignore it. An ongoing
-  appointment inside the window beats a later upcoming one. Say "Heute ist kein
-  weiterer Termin" if one existed today, else "Heute ist kein Termin".
-- **The appointment title is spoken verbatim.** The app never inserts a
-  predicate of its own: the sentence is "Um 6 Uhr abends" followed by the
-  caregiver's text, e.g. "Um 6 Uhr abends gibt es Abendessen". The caregiver
-  completes the sentence; do not reintroduce "ist ein Termin:" or splice the
-  title after "ist". The caregiver screen caps the text at
-  `AnnouncementBuilder.MAX_TITLE_CHARS` and refuses an empty one, because the
-  title is the whole continuation.
+- **Announcement window:** "Gleich"/"Soon" within 30 min before start;
+  "Jetzt"/"Now" from start until `min(duration / 3, 15 min)`; afterwards ignore
+  it. An ongoing appointment inside the window beats a later upcoming one. Say
+  the no-more sentence if one existed today, else the no-today sentence.
+- **The appointment title is a short list label.** The spoken sentence is a
+  separate, optional template. Without one, the global `appointment` template
+  wraps the title (`$when $title.`), which preserves the old behaviour. With one,
+  the caregiver owns the full sentence and may reorder words or omit the time by
+  not using `$when`. The title is still spoken verbatim through `$title`; do not
+  splice it into a predicate of the app's own. The title field is capped at
+  `AnnouncementBuilder.MAX_TITLE_CHARS` and refuses to be empty; the spoken
+  template is capped at `AnnouncementBuilder.MAX_SPOKEN_TEMPLATE_CHARS`.
 - **Past one-time appointments warn, not silently disappear.** Use
   `AnnouncementBuilder.isPastAndUnannounceable`; warn only after the now window,
   keep the add dialog open on cancel, and allow "Trotzdem speichern". Recurring
@@ -226,44 +244,57 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   without recreating, preserving an open draft. Do not remove those
   `configChanges` without an `onSaveInstanceState` replacement.
 - **Caregiver navigation:** `Einstellungen` is the entry screen. The variable
-  appointment list lives on its own `Termine` subpage, not on the settings page.
-  Keep the settings order and the two back buttons (“Zurück zum Hauptschirm” and
-  “Zurück zu Einstellungen”); hardware Back follows the same path. Back buttons
-  use the outlined `backButton` style with an arrow, not the filled action
-  button style, so they read as navigation rather than another setting.
+  appointment list lives on its own `Termine` subpage and the spoken sentences on
+  their own `Gesprochener Text` subpage, not on the settings page. Keep the
+  settings order and the back buttons (“Zurück zum Hauptschirm”, “Zurück zu
+  Einstellungen”); hardware Back follows the same path. Back buttons use the
+  outlined `backButton` style with an arrow, not the filled action button style,
+  so they read as navigation rather than another setting.
 - **Palette:** all colours live in `res/values/colors.xml`; use `R.color.*`.
   Do not hardcode hex in Kotlin. `PaletteContrastTest` enforces the floors:
-  3:1 between the button, its rim and the clock text and what is behind them,
-  4.5:1 for every label, and a visible step between resting and pressed. The
-  button fill is the page background in both modes, so the rim marks the
-  button. Pressing darkens the day fill; at night the rim brightens.
-- **The button is a signpost, not the hit area.** The whole screen stays the tap
-  target, so nothing in the touch path may consult the button geometry. Rim and
-  pressed scale are drawn from `ClockLayout`, and the rim stroke width comes
-  from there too, because it scales with `PATIENT_UI_SCALE`; a paint created
-  once at the unscaled width leaves a gap between disc and rim.
+  3:1 between the picture frame and the clock text and what is behind them,
+  4.5:1 for every label, and a visible step between resting and pressed. Each
+  picture's frame has day and night colours; by day the pressed frame darkens,
+  at night it brightens.
+- **The picture is a signpost, not the hit area.** The whole screen stays the tap
+  target, so nothing in the touch path may consult the picture geometry. Frame
+  and pressed scale are drawn from `ClockLayout`, and the frame stroke width
+  comes from there too, because it scales with `PATIENT_UI_SCALE`; a paint
+  created once at the unscaled width leaves a gap between picture and frame.
 - **Orientation is not locked.** Do not set `screenOrientation` on the main or
   caregiver activity. `ClockGeometry` detects portrait from the view
-  dimensions: landscape keeps the clock left and the button right; portrait
-  stacks the clock above the button. Rotation follows the tablet's auto-rotate
+  dimensions: landscape keeps the clock left and the picture right; portrait
+  stacks the clock above the picture. Rotation follows the tablet's auto-rotate
   setting. Test both orientations on the tablet.
 - **The subtitle area stays free.** `ClockGeometry` reserves the bottom
   `SUBTITLE_RESERVE_FRACTION` in landscape and the taller
   `PORTRAIT_SUBTITLE_RESERVE_FRACTION` in portrait for the spoken paragraph,
-  then centres the clock block and button in the area above it. Do not centre
-  them against the full screen height; a multi-line announcement must not cover
-  either one.
-- **Button images are fixed offline assets.** Put them in
-  `res/drawable-nodpi/`, keep them square, and list them in
-  `ButtonImageCatalog`. A selected image is clipped inside the existing rim;
-  transparent areas show the button fill. Hide the text and hint, but keep the
-  press animation, full-screen tap target, and accessibility description. Each
-  choice may supply day/night and pressed rim colours; otherwise the global ring
-  palette is used. The fill is the page background in both modes, so the rim
-  carries the night press cue. Keep colours in `colors.xml` and preserve the
-  contrast floors.
-  Unknown or missing selections fall back to the default “Tippen um zu hören”
-  circle; persist the id with `commit()`.
+  then centres the picture in the area above it and centres the clock block on
+  the picture itself (portrait centres it in the upper pane). On a tall pane the
+  picture's side gap is raised to its vertical gap, capped at a quarter of the
+  pane width, so it does not hug the right edge; the picture shrinks slightly
+  and stays centred. Do not centre them against the full screen height; a
+  multi-line announcement must not cover either one.
+- **Pictures are fixed offline assets.** Put them in `res/drawable-nodpi/`,
+  keep them square, and list them in `ButtonImageCatalog` with day/night and
+  pressed frame colours. `calendar` is the bundled default. The picture is never
+  clipped to a circle: it is drawn as a square with a frame, and the screen
+  shows no text under it. Transparent areas show the page background. Keep the
+  press animation, full-screen tap target, and accessibility description. Keep
+  colours in `colors.xml` and preserve the contrast floors.
+- **The picture follows the announcement plan.** `ScreenVisualPolicy` uses the
+  same `AnnouncementPlanner` plan as the speech: an upcoming appointment shows
+  its own picture (or the default picture when it has none); no relevant
+  appointment shows the default picture; unreadable appointments also keep the
+  default picture, because the screen has no caption at all and the spoken
+  paragraph carries the explanation. From `AnnouncementPlanner.EVENING_HOUR`
+  (18:00) until midnight, when nothing is ongoing or upcoming today, the bundled
+  `night_calendar` picture is shown; it deliberately replaces tomorrow's preview
+  until the day rolls over, while the spoken paragraph may still announce
+  tomorrow. The evening picture is not selectable by a caregiver. The
+  appointment picture is per series (`Appointment.imageId`, optional in JSON);
+  the default picture is the global `button_image_id`, and unknown ids fall back
+  to `calendar`. Persist ids with `commit()`.
 - **Night schedule and brightness are caregiver settings.** `NightMode` derives
   day/night from `DisplaySettings` — a quarter-hour window, default 22:00–07:00,
   night brightness default 15 %, day following the device unless the caregiver
@@ -273,21 +304,42 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   of breaking the clock. The main screen compares the whole
   `NightMode.Presentation`, so a brightness-only edit applies immediately rather
   than at the next day/night switch.
-- German wording changes must update `AnnouncementBuilderTest`. `spokenTime`
-  uses "ein Uhr" before "Uhr" and "eins" after "nach/vor"; `appointmentTime`
-  uses the 12-hour hour plus a time-of-day word.
-- **Salutation:** every announcement starts with "Hallo Mama, hallo Papa." at
-  all hours. Do not reintroduce time-of-day greetings ("Guten Morgen", "Guten
-  Tag", "Guten Abend"). Store the salutation without the final period; the
-  preamble adds exactly one.
-- **Patient-facing time is 12-hour.** `ClockView` displays `h:mm` ("6:05"); the
-  period label below disambiguates morning and evening. Appointment speech is
-  12-hour plus a time-of-day word ("6 Uhr abends", "9 Uhr vormittags"). The
-  caregiver screen keeps 24-hour labels and pickers.
+- **Language is chosen once and stored.** The first launch shows a bilingual
+  picker; the choice drives UI resources, spoken defaults, placeholder words, and
+  the offline TTS language. Before the choice, the system language selects the
+  setup translation. Changing it later keeps customized templates and warns that
+  they remain in the old language; default templates follow the new language.
+  Never depend on the system language after setup.
+- **UI text lives in resources.** Keep German defaults in `values/strings.xml`
+  and English in `values-en/strings.xml`; keep the key/format-argument sets in
+  sync (`ResourceParityTest`). Do not hardcode user-facing text in activities.
+- **Spoken text is caregiver-editable.** `SpokenTemplates` holds salutation,
+  date, time, appointment fallback, no-more, no-today, and unavailable
+  sentences. `SpokenTemplateEngine` supports `$placeholder`, `$$` for a literal
+  dollar sign, rejects unknown placeholders in the editor, and never speaks a
+  raw `$name`. Stored invalid templates fall back to the language default.
+- **Placeholders separate grammar from vocabulary.** The caregiver owns word
+  order and sentence structure; `LanguagePack` supplies `$date`, `$time`,
+  `$when`, `$appointmentTime`, `$hour`, `$minute`, `$title`, and the raw
+  weekday/month/day values. Do not reintroduce per-language sentence builders.
+- **Salutation is a template.** The default is `Hallo.` / `Hello.`; the caregiver
+  may edit it. Do not reintroduce time-of-day greetings ("Guten Morgen", "Guten
+  Tag", "Guten Abend").
+- **Patient-facing time is 12-hour in both languages.** `ClockView` displays
+  `h:mm` ("6:05"); the period label disambiguates morning and evening. German
+  appointment speech uses "6 Uhr abends", English uses "6 in the evening"; the
+  caregiver screen keeps 24-hour labels and pickers. The clock speaks the real
+  minute ("drei Uhr 7", "seven past three"); only the first and last five
+  minutes use "kurz nach" / "kurz vor", and quarter/half keep their phrases.
+- **Language and template tests.** German and English full-paragraph tests are
+  `AnnouncementBuilderTest` and `EnglishAnnouncementTest`; placeholder behaviour
+  is `SpokenTemplateEngineTest`; picture selection is
+  `ScreenVisualPolicyTest`. Update them when wording or defaults change.
 - **No backup of local data.** Keep `android:allowBackup="false"`; the
-  `sharedpref/whatsnext.xml` file (appointments, display, speech, button-image
-  settings, and kiosk flag) is excluded from cloud backup and device transfer.
-  Update both XML rule files if prefs change.
+  `sharedpref/whatsnext.xml` file (appointments, display, speech, spoken
+  templates, language choice, picture settings, and kiosk flag) is excluded
+  from cloud backup and device transfer. Update both XML rule files if prefs
+  change.
 - **Kiosk exit is durable.** "Kiosk beenden" persists `kiosk_disabled` first and
   refuses to change the live kiosk state if that write fails; then it clears the
   persistent HOME role and removes lock-task packages. `MainActivity` and

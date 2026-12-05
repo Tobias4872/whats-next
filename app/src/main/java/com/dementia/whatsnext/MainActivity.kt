@@ -2,6 +2,7 @@ package com.dementia.whatsnext
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
@@ -15,11 +16,15 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import java.time.ZonedDateTime
 
 private const val TAG = "WhatsNext"
@@ -30,6 +35,8 @@ class MainActivity : Activity() {
     private lateinit var subtitle: TextView
     private lateinit var tts: TtsController
     private lateinit var store: AppointmentStore
+    private lateinit var pack: LanguagePack
+    private lateinit var templates: SpokenTemplates
 
     private val handler = Handler(Looper.getMainLooper())
     private var settings: DisplaySettings = DisplaySettings()
@@ -38,6 +45,12 @@ class MainActivity : Activity() {
     private var hideSubtitleRunnable: Runnable? = null
     private var ttsDialog: AlertDialog? = null
 
+    /** Appointments as stored, expanded per tick so midnight cannot go stale. */
+    private var appointments: List<Appointment> = emptyList()
+    private var appointmentsUnreadable = false
+    private var defaultImageId: String = ButtonImageCatalog.DEFAULT_ID
+    private var shownImageId: String? = null
+
     private val ticker = object : Runnable {
         override fun run() {
             updateClock()
@@ -45,12 +58,25 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguageResolver.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!AppLanguageStore.isChosen(this)) {
+            setContentView(buildLanguagePicker())
+            setImmersive()
+            return
+        }
+
         Log.i(TAG, "MainActivity created")
+        pack = AppLanguageResolver.pack(this)
+        templates = SpokenTemplateStore.sanitized(this, pack.language)
 
         store = AppointmentStore(this)
         settings = DisplaySettingsStore.read(this)
+        loadAppointments()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val root = FrameLayout(this).apply {
@@ -93,14 +119,12 @@ class MainActivity : Activity() {
         installTouchHandler(root)
 
         setContentView(root)
-        applyButtonImage()
-
         // Must come after setContentView: PhoneWindow only creates its internal
         // DecorView there, and window.insetsController dereferences it (NPE on
         // API 35 when called earlier in onCreate).
         setImmersive()
 
-        tts = TtsController(this) { ready ->
+        tts = TtsController(this, pack) { ready ->
             Log.i(TAG, "TTS ready callback: $ready")
             runOnUiThread {
                 if (ready) {
@@ -124,12 +148,20 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!AppLanguageStore.isChosen(this)) return
+        if (!::pack.isInitialized) return
+        if (pack.language != AppLanguageResolver.effective(this)) {
+            recreate()
+            return
+        }
+        templates = SpokenTemplateStore.sanitized(this, pack.language)
         setImmersive()
         // The caregiver screen returns here; pick up a changed schedule,
-        // brightness, or speech profile before the first tick, not a second later.
+        // brightness, speech profile, or spoken template before the first tick.
         settings = DisplaySettingsStore.read(this)
         tts.updateSettings(SpeechSettingsStore.read(this))
-        applyButtonImage()
+        loadAppointments()
+        updateVisual(ZonedDateTime.now())
         handler.post(ticker)
     }
 
@@ -174,6 +206,7 @@ class MainActivity : Activity() {
             applyPalette(next)
         }
         clockView.setNow(now)
+        updateVisual(now)
     }
 
     private fun applyPalette(presentation: NightMode.Presentation) {
@@ -299,7 +332,7 @@ class MainActivity : Activity() {
         if (load is AppointmentLoadResult.Failed) {
             Log.e(TAG, "Stored appointments are unreadable: ${load.reason}")
         }
-        val text = AnnouncementComposer.compose(now, load)
+        val text = AnnouncementComposer.compose(now, load, templates, pack)
         Log.i(TAG, "announcement: $text")
         showSubtitle(text, autoHide = true)
         tts.speak(
@@ -420,13 +453,87 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun applyButtonImage() {
-        val id = ButtonImageStore.read(this)
-        clockView.setButtonImage(ButtonImageCatalog.choiceFor(id))
+    private fun loadAppointments() {
+        defaultImageId = ButtonImageStore.read(this)
+        val load = store.load()
+        appointmentsUnreadable = load is AppointmentLoadResult.Failed
+        appointments = (load as? AppointmentLoadResult.Success)?.appointments.orEmpty()
+    }
+
+    /**
+     * Chooses the picture for the current moment. It shares
+     * [AnnouncementPlanner] with the spoken paragraph, and it only touches the
+     * view when the decision changes, so the bitmap is not decoded every second.
+     */
+    private fun updateVisual(now: ZonedDateTime) {
+        val occurrences = AppointmentSchedule.occurrences(
+            appointments,
+            now.toLocalDate(),
+            now.toLocalDate().plusDays(1)
+        )
+        val next = ScreenVisualPolicy.resolve(
+            plan = AnnouncementPlanner.plan(now, occurrences),
+            loadFailed = appointmentsUnreadable,
+            defaultImageId = defaultImageId
+        )
+        if (next == shownImageId) return
+        shownImageId = next
+        clockView.setImage(ButtonImageCatalog.choiceFor(next))
     }
 
     private fun enableKioskIfDeviceOwner() {
         KioskController.enable(this)
+    }
+
+    /**
+     * First-run choice. The picker is bilingual regardless of the system
+     * language: the person installing the app may not read the device language.
+     */
+    private fun buildLanguagePicker(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(getColor(R.color.day_background))
+            setPadding(dp(32), dp(32), dp(32), dp(32))
+        }
+
+        root.addView(TextView(this).apply {
+            text = getString(R.string.language_picker_title)
+            textSize = 32f
+            gravity = Gravity.CENTER
+            setTextColor(getColor(R.color.day_foreground))
+            setPadding(0, 0, 0, dp(24))
+        })
+
+        root.addView(Button(this).apply {
+            text = getString(R.string.language_german)
+            textSize = 24f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+            setOnClickListener { chooseLanguage(AppLanguage.GERMAN) }
+        })
+
+        root.addView(Button(this).apply {
+            text = getString(R.string.language_english)
+            textSize = 24f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+            setOnClickListener { chooseLanguage(AppLanguage.ENGLISH) }
+        })
+
+        return root
+    }
+
+    private fun chooseLanguage(language: AppLanguage) {
+        if (AppLanguageStore.write(this, language)) {
+            recreate()
+        } else {
+            Toast.makeText(this, getString(R.string.language_save_error), Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun dp(value: Int): Int =

@@ -1,12 +1,30 @@
 # Whats Next
 
 A native Android app for a person living with dementia. One full-screen clock,
-date and time of day, and one big tap target; tapping speaks a short German
-paragraph with the next relevant appointment. Appointments can repeat daily or
-weekly, and individual dates can be skipped. No browser, no web server, no
-`INTERNET` permission. Appointments stay on the device; Android backup is
-disabled. The patient screen works in both orientations: landscape places the
-clock left and the button right; portrait places the clock above the button.
+date and time of day, and one big tap target; tapping speaks a short paragraph
+in the chosen language (German or English) with the next relevant appointment.
+Appointments can repeat daily or weekly, and individual dates can be skipped. No
+browser, no web server, no `INTERNET` permission. Appointments stay on the
+device; Android backup is disabled. The patient screen works in both
+orientations: landscape places the clock left and the picture right; portrait
+places the clock above the picture. The picture follows the next relevant
+appointment; without one it shows the default calendar picture. From 18:00
+until midnight, when nothing is left today, the evening calendar is shown
+instead.
+
+## Languages
+
+The first launch asks for **Deutsch** or **English**. The choice is stored and
+drives the caregiver UI, the default spoken sentences, the placeholder words,
+and the offline TTS voice. It can be changed later on the caregiver screen; the
+app warns that sentences already written by the caregiver stay in the old
+language.
+
+Spoken announcements are caregiver-editable templates. The default German and
+English sentences can be replaced with sentences that use placeholders such as
+`$date`, `$time`, `$when`, `$appointmentTime`, `$title`, and `$hour`. This keeps
+grammar and word order in the hands of the caregiver instead of forcing one
+language's sentence structure onto another.
 
 ## Build
 
@@ -22,7 +40,8 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## Install on the tablet
 
-1. Install the **German offline voice** in Android's text-to-speech settings.
+1. Install the **offline voice for your language** (German or English) in
+   Android's text-to-speech settings.
 2. Make Whats Next the **home app**: Home → Whats Next → Always.
 3. Optional kiosk, after a factory reset with no accounts:
 
@@ -37,14 +56,18 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 4. Caregiver screen: long-press the **top-left corner for 3 seconds**. It opens
    on “Einstellungen”; appointments are managed on the separate “Termine” page.
-   Appointments have a title, date, time and duration (15–120 min). They can be
-   one-time, daily, or weekly on the weekday of the first occurrence. The pencil
-   edits a whole appointment or series, the calendar icon manages skipped dates
-   for recurring series (its badge shows how many), and the bin deletes.
-   “Sprache anpassen” selects an
-   offline German voice and sets the speaking rate. “Bild für die Taste” replaces
-   the right-hand circle with one of the bundled pictures or restores the default
-   “Tippen um zu hören” circle.
+   Appointments have a short title, a spoken sentence, date, time and duration
+   (15–120 min). They can be one-time, daily, or weekly on the weekday of the
+   first occurrence. The pencil edits a whole appointment or series, the
+   calendar icon manages skipped dates for recurring series (its badge shows how
+   many), and the bin deletes.
+   “Stimme anpassen” selects an offline voice for the chosen language and sets
+   the speaking rate. “Gesprochenen Text anpassen” edits the greeting, date,
+   time, appointment, no-appointment, and unreadable-appointment sentences; the
+   placeholder button inserts values such as `$when` or `$date`, and “Anhören”
+   previews the result. “Sprache / Language” changes the language.
+   “Standardbild” picks the picture shown when no appointment has its own; each
+   appointment can pick a different bundled picture in its editor.
 
 ## Development
 

@@ -24,6 +24,21 @@ class TtsSelectionTest {
     }
 
     @Test
+    fun `english ranking prefers en_GB and keeps only offline voices`() {
+        val voices = listOf(
+            VoiceInfo("en-us", "en", "US", 500, 100, networkRequired = false),
+            VoiceInfo("en-gb", "en", "GB", 300, 200, networkRequired = false),
+            VoiceInfo("de", "de", "DE", 500, 100, networkRequired = false),
+            VoiceInfo("en-net", "en", "GB", 500, 100, networkRequired = true)
+        )
+
+        assertEquals(
+            listOf("en-gb", "en-us"),
+            VoiceRanking.candidates(voices, "en").map { it.name }
+        )
+    }
+
+    @Test
     fun `voice ranking is empty without a usable voice`() {
         assertEquals(
             emptyList<VoiceInfo>(),

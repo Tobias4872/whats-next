@@ -69,6 +69,65 @@ class AppointmentJsonTest {
     }
 
     @Test
+    fun `spoken template round trips`() {
+        val appointment = Appointment(
+            id = 8L,
+            start = LocalDateTime.of(2026, 12, 3, 18, 0),
+            title = "Abendessen",
+            durationMinutes = 60,
+            spokenTemplate = "\$when gibt es Abendessen."
+        )
+
+        val decoded = AppointmentJson.decode(
+            AppointmentJson.encode(listOf(appointment))
+        )
+
+        assertEquals(listOf(appointment), decoded)
+    }
+
+    @Test
+    fun `old data without spoken template decodes as null`() {
+        val raw = """[{"id":1,"start":"2026-12-03T14:00","title":"Hausarzt","duration":60}]"""
+
+        val decoded = AppointmentJson.decode(raw).single()
+
+        assertEquals(null, decoded.spokenTemplate)
+    }
+
+    @Test
+    fun `old data without an image choice decodes as null`() {
+        val raw = """[{"id":1,"start":"2026-12-03T14:00","title":"Hausarzt","duration":60}]"""
+
+        val decoded = AppointmentJson.decode(raw).single()
+
+        assertEquals(null, decoded.imageId)
+    }
+
+    @Test
+    fun `image choice round trips`() {
+        val appointment = Appointment(
+            id = 9L,
+            start = LocalDateTime.of(2026, 12, 3, 14, 0),
+            title = "Hausarzt",
+            durationMinutes = 60,
+            imageId = "red_roses"
+        )
+
+        val decoded = AppointmentJson.decode(
+            AppointmentJson.encode(listOf(appointment))
+        )
+
+        assertEquals(listOf(appointment), decoded)
+    }
+
+    @Test
+    fun `an unknown image id survives decoding for the screen policy to resolve`() {
+        val raw = """[{"id":1,"start":"2026-12-03T14:00","title":"Hausarzt","duration":60,"imageId":"gone"}]"""
+
+        assertEquals("gone", AppointmentJson.decode(raw).single().imageId)
+    }
+
+    @Test
     fun `unknown recurrence is rejected`() {
         val raw = """[{"id":1,"start":"2026-12-03T14:00","title":"Hausarzt","duration":60,"recurrence":"monthly"}]"""
 

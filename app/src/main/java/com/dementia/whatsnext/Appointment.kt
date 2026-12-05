@@ -21,7 +21,17 @@ data class Appointment(
     val title: String,
     val durationMinutes: Int,
     val recurrence: Recurrence = Recurrence.ONCE,
-    val excludedDates: Set<LocalDate> = emptySet()
+    val excludedDates: Set<LocalDate> = emptySet(),
+    /**
+     * Optional full spoken sentence with `$placeholders`. `null` keeps the
+     * pre-template behaviour: the global appointment template wraps [title].
+     */
+    val spokenTemplate: String? = null,
+    /**
+     * Optional bundled picture for the patient screen while this appointment is
+     * the relevant one. `null` means the caregiver's default picture.
+     */
+    val imageId: String? = null
 )
 
 /**

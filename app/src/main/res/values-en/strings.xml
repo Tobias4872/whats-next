@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Whats Next</string>
+
+    <!-- Patient screen -->
+    <string name="tap_to_hear_description">Tap to hear the date, time, and appointments</string>
+    <string name="one_moment">One moment …</string>
+
+    <!-- TTS problems -->
+    <string name="tts_missing">Speech output missing</string>
+    <string name="tts_missing_message">No matching offline voice was found. Please install the voice in Android\'s text-to-speech settings.</string>
+    <string name="tts_silent">No sound</string>
+    <string name="tts_silent_message">The sound is off. Please turn up the volume and try again.</string>
+    <string name="tts_failed">Speech failed</string>
+    <string name="tts_failed_message">Speech output did not work. Please try again.</string>
+    <string name="open_tts_settings">Open settings</string>
+    <string name="retry">Try again</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- First-run language picker -->
+    <string name="language_picker_title">Language / Sprache</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_english">English</string>
+    <string name="language_save_error">The language could not be saved. Please try again.</string>
+
+    <!-- Caregiver settings -->
+    <string name="settings_title">Settings</string>
+    <string name="back_to_main">Back to main screen</string>
+    <string name="display_adjust">Adjust display</string>
+    <string name="voice_adjust">Adjust voice</string>
+    <string name="language_adjust">Language / Sprache</string>
+    <string name="spoken_text_adjust">Adjust spoken text</string>
+    <string name="button_image">Default image</string>
+    <string name="appointments_edit">Edit appointments</string>
+    <string name="settings_appointments_title">Settings / Appointments</string>
+    <string name="back_to_settings">Back to settings</string>
+    <string name="new_appointment">New appointment</string>
+
+    <!-- Kiosk -->
+    <string name="kiosk_reenable">Re-enable kiosk</string>
+    <string name="kiosk_enable_error">Kiosk could not be enabled</string>
+    <string name="kiosk_enabled">Kiosk enabled</string>
+    <string name="kiosk_end">End kiosk</string>
+    <string name="kiosk_ended">Kiosk ended</string>
+    <string name="kiosk_end_error">Kiosk could not be ended. Please try again.</string>
+
+    <!-- Settings summaries -->
+    <string name="display_summary">Night mode: %1$s to %2$s\nBrightness: day %3$s, night %4$d %% — %5$s</string>
+    <string name="automatic_device">automatic, like the device</string>
+    <string name="brightness_value">%1$d %% — %2$s</string>
+    <string name="voice_summary">Voice: %1$s, %2$d %%</string>
+    <string name="automatic">Automatic</string>
+    <string name="automatic_recommended">Automatic (recommended)</string>
+    <string name="button_image_summary">Default image: %1$s</string>
+    <string name="language_summary">Language: %1$s</string>
+    <string name="spoken_text_summary">Spoken text: %1$s</string>
+    <string name="spoken_text_default">Default</string>
+    <string name="spoken_text_customized_count">%1$d of %2$d sentences customized</string>
+    <string name="appointments_unreadable_short">Appointments could not be read.</string>
+
+    <!-- Voice dialog -->
+    <string name="voice">Voice</string>
+    <string name="voice_missing">The saved voice is not available. One will be chosen automatically.</string>
+    <string name="voice_none">No offline voice found yet. Please set up text-to-speech first.</string>
+    <string name="speed">Speed</string>
+    <string name="listen">Listen</string>
+    <string name="voice_title">Voice</string>
+    <string name="save">Save</string>
+    <string name="voice_save_error">The voice setting could not be saved. Please try again.</string>
+
+    <!-- Language dialog -->
+    <string name="language_title">Language / Sprache</string>
+    <string name="language_change_title">Change language?</string>
+    <string name="language_change_message">Spoken text you have already written stays in the previous language. Default sentences switch to the new language.</string>
+    <string name="language_change_confirm">Change language</string>
+
+    <!-- Button image dialog -->
+    <string name="selection">Selection</string>
+    <string name="button_image_title">Default image</string>
+    <string name="image_save_error">The image could not be saved. Please try again.</string>
+
+    <!-- Display dialog -->
+    <string name="night_from">Night mode from</string>
+    <string name="night_until">until</string>
+    <string name="night_same_hint">Start and end must be different</string>
+    <string name="day_brightness">Daytime brightness</string>
+    <string name="automatic_device_checkbox">Automatic, like the device</string>
+    <string name="day_too_dark">Very dark for daytime</string>
+    <string name="night_brightness">Night brightness</string>
+    <string name="display_title">Display</string>
+    <string name="display_save_error">Settings could not be saved. Please try again.</string>
+    <string name="apply">Apply</string>
+
+    <!-- Appointment list -->
+    <string name="appointment_write_error">The change could not be saved. Please try again.</string>
+    <string name="edit_appointment_description">Edit appointment</string>
+    <string name="delete_appointment_description">Delete appointment</string>
+    <string name="no_appointments">No appointments yet.</string>
+    <string name="appointments_unreadable">Appointments could not be read. The stored data was not changed.</string>
+    <string name="reset_appointments">Reset appointments</string>
+    <string name="reset_appointments_title">Reset appointments?</string>
+    <string name="reset_appointments_message">The unreadable stored appointments will be permanently deleted.</string>
+    <string name="delete">Delete</string>
+    <string name="reset_done">Appointments reset</string>
+    <string name="reset_error">The appointments could not be reset. Please try again.</string>
+    <string name="delete_done">Appointment deleted</string>
+    <string name="delete_unreadable">Appointments could not be read; nothing was deleted.</string>
+
+    <!-- Exceptions -->
+    <string name="no_exceptions">No exceptions.</string>
+    <string name="remove">Remove</string>
+    <string name="exception_remove_error">The exception could not be removed.</string>
+    <string name="exceptions_title">Exceptions — %1$s</string>
+    <string name="add_exception">Add exception</string>
+    <string name="close">Close</string>
+    <string name="exception_saved">Exception saved</string>
+    <string name="exception_conflict">The appointment does not take place on this day.</string>
+
+    <!-- Appointment editor -->
+    <string name="appointment_title_label">Title</string>
+    <string name="appointment_title_hint">Short name for the list, e.g. dinner</string>
+    <string name="spoken_sentence_label">Spoken sentence</string>
+    <string name="spoken_sentence_hint">What should be said? e.g. $when dinner is served.</string>
+    <string name="appointment_image">Image</string>
+    <string name="appointment_image_standard">Default image</string>
+    <string name="placeholders">Placeholders</string>
+    <string name="insert_placeholder">Insert placeholder</string>
+    <string name="template_invalid_placeholder">Unknown placeholder: %1$s</string>
+    <string name="template_too_long">The sentence is too long (maximum %1$d characters).</string>
+    <string name="template_save_error">The spoken text could not be saved. Please try again.</string>
+    <string name="template_saved">Saved</string>
+    <string name="template_all_empty">At least one spoken sentence must remain.</string>
+    <string name="template_reset">Reset to default</string>
+    <string name="template_reset_title">Reset spoken text?</string>
+    <string name="template_reset_message">All spoken sentences will be reset to the default for this language.</string>
+    <string name="template_reset_done">Spoken text reset</string>
+    <string name="template_reset_error">The spoken text could not be reset.</string>
+
+    <!-- Spoken text screen -->
+    <string name="spoken_text_title">Spoken text</string>
+    <string name="spoken_text_intro">These are the sentences the person hears. Placeholders such as $date or $when are filled when spoken. Use “Listen” to check the result.</string>
+    <string name="spoken_text_preview">Listen</string>
+    <string name="spoken_text_save">Save</string>
+    <string name="spoken_preview_title">dinner is served</string>
+    <string name="template_salutation_label">Greeting</string>
+    <string name="template_date_label">Date</string>
+    <string name="template_time_label">Time</string>
+    <string name="template_appointment_label">Appointment (default)</string>
+    <string name="template_no_more_today_label">No further appointment today</string>
+    <string name="template_no_today_label">No appointment today</string>
+    <string name="template_unavailable_label">Appointments unreadable</string>
+
+    <!-- Appointment editor rest -->
+    <string name="duration">Duration</string>
+    <string name="duration_minutes">%1$d minutes</string>
+    <string name="recurrence">Repeat</string>
+    <string name="recurrence_once">One-time</string>
+    <string name="recurrence_daily">Daily</string>
+    <string name="recurrence_weekly">Weekly</string>
+    <string name="new_appointment_title">New appointment</string>
+    <string name="edit_appointment_title">Edit appointment</string>
+    <string name="title_required">Please enter a title.</string>
+    <string name="past_appointment_title">Appointment is in the past</string>
+    <string name="past_appointment_message">This appointment will not be announced. Save anyway?</string>
+    <string name="save_anyway">Save anyway</string>
+    <string name="appointment_unreadable_save">Appointments could not be read; nothing was saved.</string>
+</resources>

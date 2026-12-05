@@ -3,7 +3,8 @@ package com.dementia.whatsnext
 /**
  * Caregiver-configurable TTS delivery settings.
  *
- * [voiceName] is a preferred offline German voice; null means automatic ranking.
+ * [voiceName] is a preferred offline voice for the active language; null means
+ * automatic ranking.
  * [ratePercent] is a percentage of the engine's normal rate, kept in 5 % steps
  * so the slider and persisted value cannot drift apart.
  */

@@ -5,7 +5,7 @@ sealed interface TapOutcome {
     /** Tap happened before the controller was constructed. */
     object Ignore : TapOutcome
 
-    /** No German offline voice / engine failure: show the setup dialog. */
+    /** No offline voice for the chosen language / engine failure: show setup. */
     object ShowSetup : TapOutcome
 
     /** Initialization is still running: show "Einen Moment" and speak later. */

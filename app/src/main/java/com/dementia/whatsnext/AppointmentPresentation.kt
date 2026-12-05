@@ -2,9 +2,6 @@ package com.dementia.whatsnext
 
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Caregiver-list ordering: recurring series first, then one-time appointments. */
 object AppointmentListOrder {
@@ -19,49 +16,34 @@ object AppointmentListOrder {
     }
 }
 
-/** German labels shared by the caregiver screen and its confirmation dialogs. */
+/**
+ * Labels shared by the caregiver screen and its confirmation dialogs.
+ *
+ * The default German pack keeps the existing unit tests and callers working;
+ * the caregiver UI passes its active pack explicitly.
+ */
 object AppointmentLabels {
-    private val dateFormatter =
-        DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.GERMANY)
-    private val weekdayFormatter =
-        DateTimeFormatter.ofPattern("EEEE", Locale.GERMANY)
-    private val timeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm", Locale.GERMANY)
 
-    fun dateLabel(date: LocalDate): String = date.format(dateFormatter)
+    fun dateLabel(date: LocalDate, pack: LanguagePack = GermanLanguagePack): String =
+        pack.dateLabel(date)
 
-    fun timeLabel(time: LocalTime): String = time.format(timeFormatter)
+    fun timeLabel(time: java.time.LocalTime, pack: LanguagePack = GermanLanguagePack): String =
+        pack.timeLabel(time)
 
-    fun scheduleLabel(appointment: Appointment): String {
-        val startTime = appointment.start.format(timeFormatter)
-        val endTime = appointment.start
-            .plusMinutes(appointment.durationMinutes.toLong())
-            .format(timeFormatter)
-        return when (appointment.recurrence) {
-            Recurrence.ONCE ->
-                "${appointment.start.format(dateFormatter)}, " +
-                    "$startTime–$endTime — ${appointment.title}"
-            Recurrence.DAILY ->
-                "Täglich, $startTime–$endTime — ${appointment.title}"
-            Recurrence.WEEKLY ->
-                "Jeden ${appointment.start.format(weekdayFormatter)}, " +
-                    "$startTime–$endTime — ${appointment.title}"
-        }
-    }
+    fun scheduleLabel(
+        appointment: Appointment,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.scheduleLabel(appointment)
 
-    fun deleteTitle(appointment: Appointment): String =
-        if (appointment.recurrence == Recurrence.ONCE) {
-            "Termin löschen?"
-        } else {
-            "Terminserie löschen?"
-        }
+    fun deleteTitle(
+        appointment: Appointment,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.deleteTitle(appointment)
 
-    fun deleteMessage(appointment: Appointment): String =
-        if (appointment.recurrence == Recurrence.ONCE) {
-            appointment.title
-        } else {
-            "${scheduleLabel(appointment)}\n\nAlle Termine dieser Serie werden gelöscht."
-        }
+    fun deleteMessage(
+        appointment: Appointment,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.deleteMessage(appointment)
 
     fun exceptionBadge(count: Int): String? = when {
         count <= 0 -> null
@@ -69,38 +51,23 @@ object AppointmentLabels {
         else -> count.toString()
     }
 
-    fun exceptionDescription(appointment: Appointment): String =
-        if (appointment.recurrence == Recurrence.ONCE) {
-            "Ausnahmen nur für wiederkehrende Termine"
-        } else {
-            exceptionDescription(appointment.excludedDates.size)
-        }
+    fun exceptionDescription(
+        appointment: Appointment,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.exceptionDescription(appointment)
 
-    fun exceptionDescription(count: Int): String =
-        if (count == 0) {
-            "Ausnahmen verwalten"
-        } else {
-            "Ausnahmen verwalten, $count gesetzt"
-        }
+    fun exceptionDescription(
+        count: Int,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.exceptionDescription(count)
 }
 
 /** Appointment-template counts shown on the caregiver settings screen. */
 object AppointmentSummary {
-    fun text(appointments: List<Appointment>): String {
-        if (appointments.isEmpty()) return "Keine Termine"
-
-        val once = appointments.count { it.recurrence == Recurrence.ONCE }
-        val daily = appointments.count { it.recurrence == Recurrence.DAILY }
-        val weekly = appointments.count { it.recurrence == Recurrence.WEEKLY }
-        return listOf(
-            count(once, "einmaliger", "einmalige"),
-            count(daily, "täglicher", "tägliche"),
-            count(weekly, "wöchentlicher", "wöchentliche")
-        ).joinToString(", ")
-    }
-
-    private fun count(value: Int, singular: String, plural: String): String =
-        if (value == 1) "1 $singular Termin" else "$value $plural Termine"
+    fun text(
+        appointments: List<Appointment>,
+        pack: LanguagePack = GermanLanguagePack
+    ): String = pack.appointmentSummary(appointments)
 }
 
 /** Duration spinner contents, including a legacy duration not in the fixed list. */
@@ -136,5 +103,5 @@ object AppointmentValidation {
         now: LocalDateTime
     ): Boolean =
         recurrence == Recurrence.ONCE &&
-            AnnouncementBuilder.isPastAndUnannounceable(start, durationMinutes, now)
+            AnnouncementPlanner.isPastAndUnannounceable(start, durationMinutes, now)
 }

@@ -50,7 +50,11 @@ internal object AppointmentJson {
                         recurrence = Recurrence.fromStorage(
                             obj.optString("recurrence", Recurrence.ONCE.storageValue)
                         ),
-                        excludedDates = excludedDates
+                        excludedDates = excludedDates,
+                        spokenTemplate = obj.optString("spokenTemplate", "")
+                            .takeIf { it.isNotBlank() },
+                        imageId = obj.optString("imageId", "")
+                            .takeIf { it.isNotBlank() }
                     )
                 )
             }
@@ -64,15 +68,16 @@ internal object AppointmentJson {
             appointment.excludedDates.sorted().forEach { date ->
                 excludedDates.put(date.toString())
             }
-            array.put(
-                JSONObject()
-                    .put("id", appointment.id)
-                    .put("start", appointment.start.toString())
-                    .put("title", appointment.title)
-                    .put("duration", appointment.durationMinutes)
-                    .put("recurrence", appointment.recurrence.storageValue)
-                    .put("excludedDates", excludedDates)
-            )
+            val obj = JSONObject()
+                .put("id", appointment.id)
+                .put("start", appointment.start.toString())
+                .put("title", appointment.title)
+                .put("duration", appointment.durationMinutes)
+                .put("recurrence", appointment.recurrence.storageValue)
+                .put("excludedDates", excludedDates)
+            appointment.spokenTemplate?.let { obj.put("spokenTemplate", it) }
+            appointment.imageId?.let { obj.put("imageId", it) }
+            array.put(obj)
         }
         return array.toString()
     }

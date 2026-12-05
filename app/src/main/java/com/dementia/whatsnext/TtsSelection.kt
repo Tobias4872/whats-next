@@ -29,31 +29,44 @@ data class VoiceInfo(
 
 object VoiceRanking {
     /**
-     * German offline voices only, preferring de_DE, then higher quality, then
-     * lower latency. Name is a deterministic tie-breaker.
+     * Offline voices for the active language, preferring a familiar country,
+     * then higher quality, then lower latency. Name is a deterministic
+     * tie-breaker.
      */
-    fun candidates(voices: List<VoiceInfo>): List<VoiceInfo> =
-        voices
-            .filter { it.language == "de" && !it.networkRequired }
+    fun candidates(voices: List<VoiceInfo>, language: String = "de"): List<VoiceInfo> {
+        val countries = countryPriority(language)
+        return voices
+            .filter { it.language == language && !it.networkRequired }
             .sortedWith(
-                compareByDescending<VoiceInfo> { if (it.country == "DE") 1 else 0 }
+                compareBy<VoiceInfo> {
+                    val index = countries.indexOf(it.country)
+                    if (index < 0) countries.size else index
+                }
                     .thenByDescending { it.quality }
                     .thenBy { it.latency }
                     .thenBy { it.name }
             )
+    }
 
     /**
-     * Ranked offline German voices with a preferred voice first. A missing or
+     * Ranked offline voices with a preferred voice first. A missing or
      * network-required preferred voice is ignored, so the automatic ranking
      * remains the safe fallback.
      */
     fun orderedCandidates(
         voices: List<VoiceInfo>,
-        preferredName: String?
+        preferredName: String?,
+        language: String = "de"
     ): List<VoiceInfo> {
-        val ranked = candidates(voices)
+        val ranked = candidates(voices, language)
         val preferred = ranked.firstOrNull { it.name == preferredName } ?: return ranked
         return listOf(preferred) + ranked.filterNot { it.name == preferred.name }
+    }
+
+    private fun countryPriority(language: String): List<String> = when (language) {
+        "de" -> listOf("DE", "AT", "CH")
+        "en" -> listOf("GB", "US", "AU", "CA", "IE", "NZ")
+        else -> emptyList()
     }
 }
 
