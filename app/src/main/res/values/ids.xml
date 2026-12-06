@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Stable handles for UI tests. The screens are still built in code; this id
+        exists so a test can name the patient screen's root instead of matching a
+        translated or caregiver-edited text. The app itself does not read it.
+    -->
+    <item name="patient_root" type="id" />
+</resources>

@@ -40,7 +40,25 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric needs the merged manifest, resources and assets, so the
+        // activity tests in src/test run the same code the APK ships.
+        unitTests.isIncludeAndroidResources = true
     }
+}
+
+tasks.withType<Test>().configureEach {
+    // Robolectric on JDK 17 reflects into JDK internals that are closed by
+    // default; without these opens the sandbox class loader fails at start-up.
+    jvmArgs(
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.base/java.io=ALL-UNNAMED",
+        "--add-opens=java.base/java.net=ALL-UNNAMED",
+        "--add-opens=java.base/java.security=ALL-UNNAMED",
+        "--add-opens=java.base/java.text=ALL-UNNAMED",
+        "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED",
+        "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED"
+    )
 }
 
 tasks.withType<Test>().configureEach {
@@ -152,4 +170,11 @@ val testCoverage by tasks.registering(JacocoReport::class) {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
+
+    // Activity/UI tests run on the JVM through Robolectric. 4.14 is the
+    // release tested against this project's Gradle/AGP line and supports API 35.
+    testImplementation("org.robolectric:robolectric:4.14")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }

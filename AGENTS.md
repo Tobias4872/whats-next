@@ -11,11 +11,14 @@ WebView, web server, analytics, or `INTERNET` permission.
   report 17. Pinned: Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21.
 - `compileSdk`/`targetSdk` 35, `minSdk` 26. Needs platform 35 and build-tools
   35.0.0; set `ANDROID_HOME`. `local.properties` is gitignored.
-- Do not add AndroidX/Compose by default. The app uses framework
-  `Activity`/views; the UI is programmatic (no `res/layout/`).
+- Do not add AndroidX/Compose to the app by default. The app uses framework
+  `Activity`/views; the UI is programmatic (no `res/layout/`). AndroidX is used
+  by tests only (`androidx.test`, Espresso) and does not enter the APK.
 - This Docker container has **no `/dev/kvm`** and no display: build and run JVM
-  tests only; do not start the emulator here. The userspace toolchain used here
-  is `/home/node/.android-toolchain` (`jdk/`, `sdk/`).
+  tests only; do not start the emulator here. The toolchain is not committed:
+  in this container it lives in `/home/node/.toolchain` (`jdk/`, `sdk/`), and
+  `local.properties` must point `sdk.dir` there. Export
+  `JAVA_HOME=/home/node/.toolchain/jdk` before running Gradle.
 - The "SDK XML versions up to 3 but version 4 was encountered" warning is
   benign; ignore it.
 - No CI, lint, formatter, or typecheck config. `./gradlew test` is the
@@ -23,6 +26,9 @@ WebView, web server, analytics, or `INTERNET` permission.
   `opencode.json`) exist.
 - JVM tests use JUnit 4 plus the real `org.json:json` test dependency; Android's
   `org.json` is a stub in local unit tests.
+- Activity and UI tests also run on the JVM: Robolectric 4.14 + `androidx.test`
+  + Espresso, in `src/test`. The first run downloads the `android-all` jar;
+  Gradle passes the JDK 17 `--add-opens` flags Robolectric needs.
 
 ## First-time host setup (Ubuntu)
 
@@ -85,9 +91,10 @@ setup dialog is expected there. Verify TTS, kiosk and boot on the tablet
 ## Commands
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64  # or /home/node/.android-toolchain/jdk
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64  # or /home/node/.toolchain/jdk
 ./gradlew test
-./gradlew test --tests "com.dementia.whatsnext.AnnouncementBuilderTest"
+./gradlew testDebugUnitTest --tests "com.dementia.whatsnext.AnnouncementBuilderTest"
+./gradlew testDebugUnitTest --tests "com.dementia.whatsnext.MainActivityTest"
 ./gradlew testCoverage
 ./gradlew testDebug
 ./gradlew assembleDebug
@@ -101,8 +108,8 @@ Coverage is local-JVM coverage only. Gradle forbids `:` in task names, so the
 tasks are `testCoverage` and `testDebug`. `testCoverage` covers the pure core
 logic and the extracted policy/coordinator units; its HTML report is at
 `app/build/reports/jacoco/testCoverage/html/index.html`. `testDebug` covers all
-classes loaded by JVM tests; Activities, services, and other Android glue show as
-uncovered because there are no instrumentation tests in this project. The
+classes loaded by JVM tests, including the Robolectric activity tests; services
+and receivers remain uncovered because there is no device test run. The
 all-classes HTML report is at
 `app/build/reports/jacoco/testDebug/html/index.html`.
 
@@ -153,8 +160,19 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - `AppointmentStore`: JSON codec + orchestration; storage goes through
   `AppointmentPersistence`, with `SharedPreferencesAppointmentPersistence` as the
   Android adapter.
-- `TtsController`: native `TextToSpeech`, offline voices only for the chosen
-  language; ranking, init-race, and utterance-state logic live in `TtsSelection`.
+- `TtsController`: the offline-only voice policy, ranking fallback, init race,
+  sentence pauses and utterance state; the Android engine sits behind
+  `TtsEngine`.
+- `TtsEngine` + `AndroidTtsEngine`: the engine boundary. The interface is the
+  slice of `TextToSpeech` the controller needs (language, voices, rate, progress
+  callbacks, speak/pause/stop); `AndroidTtsEngine` is the only production
+  implementation. `TtsController` takes an engine factory so a test can pass a
+  fake; the activities always use the Android engine.
+- `AppTime` + `TimeProvider`: the screens' single clock. `ClockView`,
+  `MainActivity` and `AdminActivity` read `AppTime.now()`; production always
+  uses the system clock, a test can pin it with `AppTime.override`.
+- `res/values/ids.xml`: the stable id UI tests use to address the patient
+  screen's root. The screens stay programmatic; an id is not a layout.
 - `SpeechSettings` + `SpeechSettingsStore`: caregiver rate and preferred offline
   voice; `AdminActivity` edits and previews, `TtsController` applies.
 - `AdminActivity`: caregiver settings page with separate `Termine` and
@@ -167,6 +185,25 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - Android classes stay thin adapters. Put new decisions in the pure units above
   and cover them with JVM tests; only view/dialog/policy wiring belongs in the
   activities and receivers.
+
+## UI tests (JVM, Robolectric)
+
+`MainActivityTest` and `TtsControllerTest` run under Robolectric as part of
+`./gradlew test`; no emulator is involved.
+
+- `MainActivityTest` is deliberately the only activity test for now. It checks
+  that a press longer than three seconds in the top-left corner opens
+  `AdminActivity`. Everything else on the caregiver screen is still checked
+  manually.
+- `installTouchHandler` timestamps with `SystemClock.elapsedRealtime()`, not
+  `MotionEvent.eventTime`. Advance `ShadowSystemClock` between DOWN and UP; a
+  fabricated event time does nothing.
+- Seed and clear state through `TestState` (`whatsnext` prefs). If a test pins
+  `AppTime`, reset it in teardown.
+- `TtsControllerTest` runs the real controller against `FakeTtsEngine`
+  (constructor injection, no global override).
+- The Canvas is not asserted. Clock content and layout stay covered by
+  `ClockText`, `ClockGeometry` and `ClockLayout` tests.
 
 ## Invariants
 

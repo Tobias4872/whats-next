@@ -2,12 +2,8 @@ package com.dementia.whatsnext
 
 import android.content.Context
 import android.media.AudioManager
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
 import android.util.Log
 import java.util.Locale
 import java.util.UUID
@@ -17,7 +13,8 @@ private const val TTS_INIT_TIMEOUT_MS = 8_000L
 private const val SENTENCE_PAUSE_MS = 500L
 
 /**
- * Thin wrapper around Android's native TextToSpeech service.
+ * Thin wrapper around a [TtsEngine], which is Android's TextToSpeech in
+ * production and a fake in tests.
  *
  * Only **offline** voices for the active [LanguagePack] are accepted. If the
  * device has no installed offline voice for that language, [setupRequired]
@@ -34,10 +31,11 @@ private const val SENTENCE_PAUSE_MS = 500L
 class TtsController(
     context: Context,
     private val pack: LanguagePack,
+    private val engineFactory: () -> TtsEngine = { AndroidTtsEngine(context) },
     private val onReady: (Boolean) -> Unit
 ) {
 
-    private var tts: TextToSpeech? = null
+    private var engine: TtsEngine? = null
     private val initHandler = Handler(Looper.getMainLooper())
     private val initGate = TtsInitGate()
     private val utteranceState = UtteranceState()
@@ -96,12 +94,14 @@ class TtsController(
         )
 
         try {
-            tts = TextToSpeech(context.applicationContext) { status ->
+            val created = engineFactory()
+            engine = created
+            created.initialize { status ->
                 initHandler.post {
                     if (!initGate.onCallback()) {
                         Log.w(TAG, "TTS init callback after timeout or shutdown; ignoring")
-                        tts?.shutdown()
-                        tts = null
+                        engine?.shutdown()
+                        engine = null
                         return@post
                     }
                     initHandler.removeCallbacksAndMessages(null)
@@ -126,12 +126,12 @@ class TtsController(
 
     private fun handleInit(status: Int) {
         Log.i(TAG, "TextToSpeech init status=$status")
-        if (status != TextToSpeech.SUCCESS) {
+        if (status != TtsEngine.SUCCESS) {
             markSetupRequired("TextToSpeech init failed with status=$status")
             return
         }
 
-        val engine = tts
+        val engine = engine
         if (engine == null) {
             markSetupRequired("TextToSpeech engine is null after init")
             return
@@ -145,8 +145,8 @@ class TtsController(
             TAG,
             "setLanguage($baseLocale) -> $languageResult (${languageResultName(languageResult)})"
         )
-        if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
-            languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+        if (languageResult == TtsEngine.LANG_MISSING_DATA ||
+            languageResult == TtsEngine.LANG_NOT_SUPPORTED
         ) {
             markSetupRequired("Language data for ${pack.language.code} is missing or unsupported")
             return
@@ -171,12 +171,12 @@ class TtsController(
 
         engine.setSpeechRate(speechSettings.rate)
         engine.setPitch(1.0f)
-        activeVoice = voice.toVoiceInfo()
+        activeVoice = voice
         Log.i(
             TAG,
-            "selected voice='${voice.name}' locale=${voice.locale} " +
+            "selected voice='${voice.name}' language=${voice.language}-${voice.country} " +
                 "quality=${voice.quality} latency=${voice.latency} " +
-                "network=${voice.isNetworkConnectionRequired}"
+                "network=${voice.networkRequired}"
         )
         Log.i(
             TAG,
@@ -184,7 +184,7 @@ class TtsController(
                 "preferredVoice=${speechSettings.voiceName}"
         )
 
-        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+        engine.setListener(object : TtsUtteranceListener {
             override fun onStart(utteranceId: String?) {
                 Log.i(TAG, "speech started ($utteranceId)")
             }
@@ -202,18 +202,6 @@ class TtsController(
                 finalUtteranceId = null
                 utteranceState.clear()
                 doneCallback?.invoke()
-            }
-
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                if (utteranceState.isStale(utteranceId)) {
-                    Log.d(TAG, "ignoring error for stale utterance ($utteranceId)")
-                    return
-                }
-                Log.e(TAG, "speech error ($utteranceId): unknown")
-                finalUtteranceId = null
-                utteranceState.clear()
-                errorCallback?.invoke("unknown TTS error")
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
@@ -239,7 +227,7 @@ class TtsController(
         onDone: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
-        val engine = tts
+        val engine = engine
         if (engine == null) {
             Log.e(TAG, "speak() called but engine is null")
             return
@@ -259,11 +247,6 @@ class TtsController(
             return
         }
 
-        val params = Bundle().apply {
-            putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
-        }
-
         val sequenceId = UUID.randomUUID().toString()
         val sentenceIds = sentences.indices.map { "$sequenceId:$it" }
         val silenceIds = (1 until sentences.size).map { "$sequenceId:s$it" }
@@ -273,23 +256,22 @@ class TtsController(
         var failure: Int? = null
         for (index in sentences.indices) {
             if (index > 0) {
-                val silenceResult = engine.playSilentUtterance(
+                val silenceResult = engine.playSilence(
                     SENTENCE_PAUSE_MS,
-                    TextToSpeech.QUEUE_ADD,
+                    TtsEngine.QUEUE_ADD,
                     silenceIds[index - 1]
                 )
-                if (silenceResult != TextToSpeech.SUCCESS) {
+                if (silenceResult != TtsEngine.SUCCESS) {
                     failure = silenceResult
                     break
                 }
             }
             val result = engine.speak(
                 sentences[index],
-                if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
-                params,
+                if (index == 0) TtsEngine.QUEUE_FLUSH else TtsEngine.QUEUE_ADD,
                 sentenceIds[index]
             )
-            if (result != TextToSpeech.SUCCESS) {
+            if (result != TtsEngine.SUCCESS) {
                 failure = result
                 break
             }
@@ -317,7 +299,7 @@ class TtsController(
      */
     fun updateSettings(settings: SpeechSettings) {
         speechSettings = settings.sanitized()
-        val engine = tts
+        val engine = engine
         if (!isReady || engine == null) return
 
         val voice = selectOfflineVoice(
@@ -326,7 +308,7 @@ class TtsController(
             speechSettings.voiceName,
             pack.language.code
         )
-        activeVoice = voice?.toVoiceInfo()
+        activeVoice = voice
         engine.setSpeechRate(speechSettings.rate)
         engine.setPitch(1.0f)
         Log.i(
@@ -361,7 +343,7 @@ class TtsController(
         utteranceState.clear()
         doneCallback = null
         errorCallback = null
-        tts?.stop()
+        engine?.stop()
     }
 
     fun shutdown() {
@@ -372,9 +354,9 @@ class TtsController(
         utteranceState.clear()
         doneCallback = null
         errorCallback = null
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
+        engine?.stop()
+        engine?.shutdown()
+        engine = null
         isReady = false
     }
 
@@ -385,101 +367,86 @@ class TtsController(
         onReady(false)
     }
 
-    private fun discoverOfflineVoices(engine: TextToSpeech, language: String): List<VoiceInfo> {
-        val allVoices = engine.voices
-        Log.i(TAG, "engine voices=${allVoices?.size ?: 0}")
+    private fun discoverOfflineVoices(engine: TtsEngine, language: String): List<VoiceInfo> {
+        val allVoices = engine.voices().sortedBy { it.name }
+        Log.i(TAG, "engine voices=${allVoices.size}")
 
-        allVoices
-            ?.sortedBy { it.name }
-            ?.forEach { voice ->
-                Log.d(
-                    TAG,
-                    "voice name='${voice.name}' locale=${voice.locale} " +
-                        "quality=${voice.quality} latency=${voice.latency} " +
-                        "network=${voice.isNetworkConnectionRequired} " +
-                        "features=${voice.features.joinToString(",")}"
-                )
-            }
+        allVoices.forEach { voice ->
+            Log.d(
+                TAG,
+                "voice name='${voice.name}' language=${voice.language} " +
+                    "country=${voice.country} quality=${voice.quality} " +
+                    "latency=${voice.latency} network=${voice.networkRequired}"
+            )
+        }
 
-        val voices = allVoices?.map { it.toVoiceInfo() }.orEmpty()
-        val languageVoices = voices.filter { it.language == language }
+        val languageVoices = allVoices.filter { it.language == language }
         val offlineVoices = languageVoices.filterNot { it.networkRequired }
         Log.i(TAG, "$language voices=${languageVoices.size}, offline=${offlineVoices.size}")
 
-        val candidates = VoiceRanking.candidates(voices, language)
+        val candidates = VoiceRanking.candidates(allVoices, language)
         if (candidates.isNotEmpty()) return candidates
 
         // Some engines do not enumerate voices. If setLanguage already picked
         // an offline voice for this language, expose and accept that one.
-        val current = engine.voice?.takeIf {
-            it.locale.language == language && !it.isNetworkConnectionRequired
+        val current = engine.currentVoice()?.takeIf {
+            it.language == language && !it.networkRequired
         }
         Log.i(
             TAG,
             "default voice after setLanguage: name='${current?.name}' " +
-                "locale=${current?.locale} network=${current?.isNetworkConnectionRequired}"
+                "language=${current?.language} network=${current?.networkRequired}"
         )
-        return listOfNotNull(current?.toVoiceInfo())
+        return listOfNotNull(current)
     }
 
     private fun selectOfflineVoice(
-        engine: TextToSpeech,
+        engine: TtsEngine,
         candidates: List<VoiceInfo>,
         preferredName: String?,
         language: String
-    ): Voice? {
-        val voicesByName = engine.voices?.associateBy { it.name }.orEmpty()
+    ): VoiceInfo? {
         for (candidate in VoiceRanking.orderedCandidates(candidates, preferredName, language)) {
-            val voice = voicesByName[candidate.name] ?: continue
-            val result = engine.setVoice(voice)
+            val result = engine.setVoice(candidate.name)
             Log.i(
                 TAG,
-                "setVoice '${voice.name}' -> " +
-                    if (result == TextToSpeech.SUCCESS) "SUCCESS" else "ERROR($result)"
+                "setVoice '${candidate.name}' -> " +
+                    if (result == TtsEngine.SUCCESS) "SUCCESS" else "ERROR($result)"
             )
-            if (result == TextToSpeech.SUCCESS) {
-                return voice
+            if (result == TtsEngine.SUCCESS) {
+                return candidate
             }
         }
 
         // Some engines do not enumerate voices. If setLanguage already picked
         // an offline voice for this language, accept that one.
-        val current = engine.voice
+        val current = engine.currentVoice()
         Log.i(
             TAG,
             "default voice after setLanguage: name='${current?.name}' " +
-                "locale=${current?.locale} network=${current?.isNetworkConnectionRequired}"
+                "language=${current?.language} network=${current?.networkRequired}"
         )
         return current?.takeIf {
-            it.locale.language == language && !it.isNetworkConnectionRequired
+            it.language == language && !it.networkRequired
         }
     }
 
-    private fun Voice.toVoiceInfo(): VoiceInfo = VoiceInfo(
-        name = name,
-        language = locale.language,
-        country = locale.country,
-        quality = quality,
-        latency = latency,
-        networkRequired = isNetworkConnectionRequired
-    )
-
     private fun languageResultName(result: Int): String = when (result) {
-        TextToSpeech.LANG_AVAILABLE -> "LANG_AVAILABLE"
-        TextToSpeech.LANG_COUNTRY_AVAILABLE -> "LANG_COUNTRY_AVAILABLE"
-        TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE -> "LANG_COUNTRY_VAR_AVAILABLE"
-        TextToSpeech.LANG_MISSING_DATA -> "LANG_MISSING_DATA"
-        TextToSpeech.LANG_NOT_SUPPORTED -> "LANG_NOT_SUPPORTED"
+        TtsEngine.LANG_AVAILABLE -> "LANG_AVAILABLE"
+        TtsEngine.LANG_COUNTRY_AVAILABLE -> "LANG_COUNTRY_AVAILABLE"
+        TtsEngine.LANG_COUNTRY_VAR_AVAILABLE -> "LANG_COUNTRY_VAR_AVAILABLE"
+        TtsEngine.LANG_MISSING_DATA -> "LANG_MISSING_DATA"
+        TtsEngine.LANG_NOT_SUPPORTED -> "LANG_NOT_SUPPORTED"
         else -> "LANG_$result"
     }
 
     private fun errorName(code: Int): String = when (code) {
-        TextToSpeech.ERROR_SYNTHESIS -> "ERROR_SYNTHESIS"
-        TextToSpeech.ERROR_SERVICE -> "ERROR_SERVICE"
-        TextToSpeech.ERROR_OUTPUT -> "ERROR_OUTPUT"
-        TextToSpeech.ERROR_NETWORK -> "ERROR_NETWORK"
-        TextToSpeech.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
-        TextToSpeech.ERROR_INVALID_REQUEST -> "ERROR_INVALID_REQUEST"
+        TtsEngine.ERROR_SYNTHESIS -> "ERROR_SYNTHESIS"
+        TtsEngine.ERROR_SERVICE -> "ERROR_SERVICE"
+        TtsEngine.ERROR_OUTPUT -> "ERROR_OUTPUT"
+        TtsEngine.ERROR_NETWORK -> "ERROR_NETWORK"
+        TtsEngine.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
+        TtsEngine.ERROR_INVALID_REQUEST -> "ERROR_INVALID_REQUEST"
         else -> "ERROR_$code"
     }
 }

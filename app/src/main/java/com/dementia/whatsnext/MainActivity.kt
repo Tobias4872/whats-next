@@ -80,6 +80,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val root = FrameLayout(this).apply {
+            id = R.id.patient_root
             isClickable = true
             isFocusable = true
             contentDescription = getString(R.string.tap_to_hear_description)
@@ -161,7 +162,7 @@ class MainActivity : Activity() {
         settings = DisplaySettingsStore.read(this)
         tts.updateSettings(SpeechSettingsStore.read(this))
         loadAppointments()
-        updateVisual(ZonedDateTime.now())
+        updateVisual(AppTime.now())
         handler.post(ticker)
     }
 
@@ -197,7 +198,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateClock() {
-        val now = ZonedDateTime.now()
+        val now = AppTime.now()
         val next = NightMode.presentation(now.hour * 60 + now.minute, settings)
         // Compared as a whole: a brightness-only change (the caregiver moved the
         // night slider during the night) must repaint immediately, not at dawn.
@@ -327,7 +328,7 @@ class MainActivity : Activity() {
             return
         }
 
-        val now = ZonedDateTime.now()
+        val now = AppTime.now()
         val load = store.load()
         if (load is AppointmentLoadResult.Failed) {
             Log.e(TAG, "Stored appointments are unreadable: ${load.reason}")

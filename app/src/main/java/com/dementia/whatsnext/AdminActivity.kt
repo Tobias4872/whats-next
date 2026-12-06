@@ -698,7 +698,7 @@ class AdminActivity : Activity() {
     /** Representative values for the caregiver's spoken-text previews. */
     private fun previewPlan(): Pair<AnnouncementPlan, PlannedAppointment> {
         // A non-zero minute keeps the spoken minute placeholders non-empty.
-        val now = LocalDateTime.now()
+        val now = AppTime.now().toLocalDateTime()
             .withHour(18)
             .withMinute(5)
             .withSecond(0)
@@ -904,7 +904,7 @@ class AdminActivity : Activity() {
     }
 
     private fun speechPreview(): String {
-        val now = LocalDateTime.now()
+        val now = AppTime.now().toLocalDateTime()
         val start = now.toLocalDate().atTime(18, 0)
         return AnnouncementBuilder.previewSentence(
             start = start,
@@ -1778,7 +1778,7 @@ class AdminActivity : Activity() {
             return
         }
 
-        val defaultDate = AppointmentSchedule.nextOccurrence(appointment, LocalDate.now())
+        val defaultDate = AppointmentSchedule.nextOccurrence(appointment, AppTime.now().toLocalDate())
             ?: appointment.start.toLocalDate()
         DatePickerDialog(
             this,
@@ -1808,7 +1808,7 @@ class AdminActivity : Activity() {
 
     private fun appointmentDialog(existing: Appointment?) {
         val default = existing?.start
-            ?: AppointmentDefaults.newAppointmentStart(LocalDateTime.now())
+            ?: AppointmentDefaults.newAppointmentStart(AppTime.now().toLocalDateTime())
 
         var date: LocalDate = default.toLocalDate()
         var time: LocalTime = default.toLocalTime()
@@ -1939,7 +1939,7 @@ class AdminActivity : Activity() {
                         start = LocalDateTime.of(date, time),
                         durationMinutes = durations[durationSpinner.selectedItemPosition],
                         title = titleInput.text.toString(),
-                        now = LocalDateTime.now(),
+                        now = AppTime.now().toLocalDateTime(),
                         templates = templates,
                         pack = pack,
                         spokenTemplate = spokenInput.text.toString().trim()
@@ -2127,7 +2127,7 @@ class AdminActivity : Activity() {
                     recurrence,
                     start,
                     duration,
-                    LocalDateTime.now()
+                    AppTime.now().toLocalDateTime()
                 )
                 if (isPastAndUnannounceable) {
                     DividerAlertDialogBuilder(this)

@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
  */
 class ClockView(context: Context) : View(context) {
 
-    private var now: ZonedDateTime = ZonedDateTime.now()
+    private var now: ZonedDateTime = AppTime.now()
     private var night: Boolean = false
     private var buttonPressed: Boolean = false
 

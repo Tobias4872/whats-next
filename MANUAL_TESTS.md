@@ -1,8 +1,9 @@
 # Manual device tests
 
 These are only the checks that need the real Android device (or an emulator
-with Android services). The project has no instrumentation tests, so this file
-also covers UI wiring that JVM tests cannot reach.
+with Android services). JVM tests cover the logic and, through Robolectric, the
+caregiver long-press entry into the admin screen; everything else in the UI is
+checked here.
 
 Do **not** duplicate pure logic here. `./gradlew test` covers announcement
 wording in both languages, spoken templates and placeholders, language

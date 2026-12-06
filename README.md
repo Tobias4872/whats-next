@@ -82,7 +82,10 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 The core coverage report is written to
 `app/build/reports/jacoco/testCoverage/html/index.html`. Coverage is for local
-JVM tests only; the Android UI and services are checked manually.
+JVM tests only. Activity tests also run on the JVM through Robolectric: for now
+`MainActivityTest` covers the caregiver long-press entry into the admin screen,
+and `TtsControllerTest` covers the speech controller against a fake engine. The
+rest of the caregiver screen is checked manually.
 
 Emulator setup (KVM, AVD, keyboard input): `AGENTS.md` → Emulator (host only).
 Architecture, tests, gotchas and known gaps: `AGENTS.md`.
