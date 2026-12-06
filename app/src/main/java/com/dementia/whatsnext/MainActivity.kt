@@ -492,6 +492,7 @@ class MainActivity : Activity() {
      */
     private fun buildLanguagePicker(): View {
         val root = LinearLayout(this).apply {
+            id = R.id.language_picker
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(getColor(R.color.day_background))
@@ -507,6 +508,7 @@ class MainActivity : Activity() {
         })
 
         root.addView(Button(this).apply {
+            id = R.id.language_german
             text = getString(R.string.language_german)
             textSize = 24f
             layoutParams = LinearLayout.LayoutParams(
@@ -517,6 +519,7 @@ class MainActivity : Activity() {
         })
 
         root.addView(Button(this).apply {
+            id = R.id.language_english
             text = getString(R.string.language_english)
             textSize = 24f
             layoutParams = LinearLayout.LayoutParams(

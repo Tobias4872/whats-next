@@ -2,8 +2,8 @@
 
 These are only the checks that need the real Android device (or an emulator
 with Android services). JVM tests cover the logic and, through Robolectric, the
-caregiver long-press entry into the admin screen; everything else in the UI is
-checked here.
+caregiver long-press entry into the admin screen and the first-run language
+choice; everything else in the UI is checked here.
 
 Do **not** duplicate pure logic here. `./gradlew test` covers announcement
 wording in both languages, spoken templates and placeholders, language
@@ -30,6 +30,10 @@ adb logcat -s WhatsNext
 ## 0. First-run language
 
 ### LANG-1 — First launch picker
+The picker itself (first launch, German/English choice, restart) runs as
+`LanguagePickerUiTest` on the JVM. Check here the parts a JVM test cannot reach:
+the clock's German/English date and period, the spoken defaults, and the TTS
+language.
 - [ ] Clear app data or install fresh.
 - [ ] Launch the app: a bilingual “Sprache / Language” screen offers “Deutsch”
       and “English”; no clock is shown yet.

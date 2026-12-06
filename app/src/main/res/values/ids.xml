@@ -6,4 +6,7 @@
         translated or caregiver-edited text. The app itself does not read it.
     -->
     <item name="patient_root" type="id" />
+    <item name="language_picker" type="id" />
+    <item name="language_german" type="id" />
+    <item name="language_english" type="id" />
 </resources>

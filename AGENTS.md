@@ -94,7 +94,7 @@ setup dialog is expected there. Verify TTS, kiosk and boot on the tablet
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64  # or /home/node/.toolchain/jdk
 ./gradlew test
 ./gradlew testDebugUnitTest --tests "com.dementia.whatsnext.AnnouncementBuilderTest"
-./gradlew testDebugUnitTest --tests "com.dementia.whatsnext.MainActivityTest"
+./gradlew testDebugUnitTest --tests "*UiTest"
 ./gradlew testCoverage
 ./gradlew testDebug
 ./gradlew assembleDebug
@@ -188,13 +188,18 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 
 ## UI tests (JVM, Robolectric)
 
-`MainActivityTest` and `TtsControllerTest` run under Robolectric as part of
-`./gradlew test`; no emulator is involved.
+`MainActivityUiTest`, `LanguagePickerUiTest` and `TtsControllerTest` run under
+Robolectric as part of `./gradlew test`; no emulator is involved.
 
-- `MainActivityTest` is deliberately the only activity test for now. It checks
-  that a press longer than three seconds in the top-left corner opens
-  `AdminActivity`. Everything else on the caregiver screen is still checked
-  manually.
+- Activity/UI tests are named `*UiTest` so they stay distinguishable from the
+  pure JVM tests without a separate package. `./gradlew testDebugUnitTest
+  --tests "*UiTest"` runs only those.
+- `MainActivityUiTest` covers the 3 s top-left press that opens `AdminActivity`.
+- `LanguagePickerUiTest` covers LANG-1 on the JVM: first launch shows only the
+  picker, the choice is stored, the patient and caregiver activities are wrapped
+  with that locale, and a restart does not show the picker again. The English
+  branch runs with a German device language so the assertion can only pass if
+  the stored choice drove the wrap.
 - `installTouchHandler` timestamps with `SystemClock.elapsedRealtime()`, not
   `MotionEvent.eventTime`. Advance `ShadowSystemClock` between DOWN and UP; a
   fabricated event time does nothing.
@@ -202,8 +207,9 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   `AppTime`, reset it in teardown.
 - `TtsControllerTest` runs the real controller against `FakeTtsEngine`
   (constructor injection, no global override).
-- The Canvas is not asserted. Clock content and layout stay covered by
-  `ClockText`, `ClockGeometry` and `ClockLayout` tests.
+- The Canvas is not asserted, so the clock's German date/period text and the
+  spoken defaults stay covered by `ClockText`, the language-pack and template
+  tests. Real speech and voice data stay in `MANUAL_TESTS.md`.
 
 ## Invariants
 

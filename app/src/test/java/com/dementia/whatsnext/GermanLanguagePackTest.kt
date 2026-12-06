@@ -60,6 +60,7 @@ class GermanLanguagePackTest {
             "Nachtkalender",
             GermanLanguagePack.buttonImageLabel(ButtonImageCatalog.NIGHT_ID)
         )
+        assertEquals("Kalender", GermanLanguagePack.buttonImageLabel(null))
         assertEquals(
             "Deutschland",
             GermanLanguagePack.voiceCountryName("de", "Deutsch")

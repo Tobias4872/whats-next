@@ -115,7 +115,11 @@ abstract class BaseLanguagePack : LanguagePack {
     ): Map<String, String> {
         val today = plan.now.toLocalDate()
         val currentTime = plan.now.toLocalTime()
-        val appointmentStart = appointment?.start ?: plan.now.toLocalDateTime()
+        val appointmentStart = if (appointment == null) {
+            plan.now.toLocalDateTime()
+        } else {
+            appointment.start
+        }
         val appointmentDate = appointmentStart.toLocalDate()
         val appointmentClockTime = appointmentStart.toLocalTime()
         return mapOf(
@@ -144,7 +148,11 @@ abstract class BaseLanguagePack : LanguagePack {
             "appointmentMinute" to spokenMinuteWord(appointmentClockTime.minute),
             "appointmentHourNumber" to hour12(appointmentClockTime.hour).toString(),
             "appointmentMinuteNumber" to appointmentClockTime.minute.toString(),
-            "when" to (appointment?.let { whenText(it.whenKind, it.start) } ?: ""),
+            "when" to (if (appointment == null) {
+                ""
+            } else {
+                whenText(appointment.whenKind, appointment.start)
+            }),
             "title" to cleanTitle(title)
         )
     }
@@ -264,15 +272,16 @@ object GermanLanguagePack : BaseLanguagePack() {
 
     override fun month(date: LocalDate): String = months[date.monthValue - 1]
 
-    override fun ordinal(day: Int): String = ordinals.getOrElse(day) { "" }
+    override fun ordinal(day: Int): String =
+        if (day in 1..31) ordinals[day] else ""
 
-    override fun period(hour: Int): String = when (hour) {
-        in 0..4 -> "Nacht"
-        in 5..8 -> "Morgen"
-        in 9..11 -> "Vormittag"
-        in 12..13 -> "Mittag"
-        in 14..17 -> "Nachmittag"
-        in 18..21 -> "Abend"
+    override fun period(hour: Int): String = when {
+        hour <= 4 -> "Nacht"
+        hour <= 8 -> "Morgen"
+        hour <= 11 -> "Vormittag"
+        hour <= 13 -> "Mittag"
+        hour <= 17 -> "Nachmittag"
+        hour <= 21 -> "Abend"
         else -> "Nacht"
     }
 
@@ -302,13 +311,13 @@ object GermanLanguagePack : BaseLanguagePack() {
         return "$timePart ${appointmentPeriod(time.hour)}"
     }
 
-    override fun appointmentPeriod(hour: Int): String = when (hour) {
-        in 0..4 -> "nachts"
-        in 5..8 -> "morgens"
-        in 9..11 -> "vormittags"
-        in 12..13 -> "mittags"
-        in 14..17 -> "nachmittags"
-        in 18..21 -> "abends"
+    override fun appointmentPeriod(hour: Int): String = when {
+        hour <= 4 -> "nachts"
+        hour <= 8 -> "morgens"
+        hour <= 11 -> "vormittags"
+        hour <= 13 -> "mittags"
+        hour <= 17 -> "nachmittags"
+        hour <= 21 -> "abends"
         else -> "nachts"
     }
 
@@ -371,7 +380,7 @@ object GermanLanguagePack : BaseLanguagePack() {
 
     override fun titleFallback(): String = "Termin"
 
-    private fun hourWord(hour: Int): String = hours.getOrElse(hour) { "" }
+    private fun hourWord(hour: Int): String = hours[hour]
 
     private fun clockHourWord(hour: Int): String = if (hour == 1) "ein" else hourWord(hour)
 
@@ -446,15 +455,16 @@ object EnglishLanguagePack : BaseLanguagePack() {
 
     override fun month(date: LocalDate): String = months[date.monthValue - 1]
 
-    override fun ordinal(day: Int): String = ordinals.getOrElse(day) { "" }
+    override fun ordinal(day: Int): String =
+        if (day in 1..31) ordinals[day] else ""
 
-    override fun period(hour: Int): String = when (hour) {
-        in 0..4 -> "Night"
-        in 5..8 -> "Morning"
-        in 9..11 -> "Late morning"
-        in 12..13 -> "Midday"
-        in 14..17 -> "Afternoon"
-        in 18..21 -> "Evening"
+    override fun period(hour: Int): String = when {
+        hour <= 4 -> "Night"
+        hour <= 8 -> "Morning"
+        hour <= 11 -> "Late morning"
+        hour <= 13 -> "Midday"
+        hour <= 17 -> "Afternoon"
+        hour <= 21 -> "Evening"
         else -> "Night"
     }
 
@@ -487,13 +497,13 @@ object EnglishLanguagePack : BaseLanguagePack() {
         return "$clock ${appointmentPeriod(time.hour)}"
     }
 
-    override fun appointmentPeriod(hour: Int): String = when (hour) {
-        in 0..4 -> "at night"
-        in 5..8 -> "in the morning"
-        in 9..11 -> "in the late morning"
-        in 12..13 -> "at midday"
-        in 14..17 -> "in the afternoon"
-        in 18..21 -> "in the evening"
+    override fun appointmentPeriod(hour: Int): String = when {
+        hour <= 4 -> "at night"
+        hour <= 8 -> "in the morning"
+        hour <= 11 -> "in the late morning"
+        hour <= 13 -> "at midday"
+        hour <= 17 -> "in the afternoon"
+        hour <= 21 -> "in the evening"
         else -> "at night"
     }
 
