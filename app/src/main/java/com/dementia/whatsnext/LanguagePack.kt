@@ -346,8 +346,6 @@ object GermanLanguagePack : BaseLanguagePack() {
     }
 
     override fun buttonImageLabel(id: String?): String = when (id) {
-        "blue_bird" -> "Blauer Vogel"
-        "red_roses" -> "Rote Rosen"
         "breakfast" -> "Frühstück"
         "lunch" -> "Mittagessen"
         "dinner" -> "Abendessen"
@@ -532,8 +530,6 @@ object EnglishLanguagePack : BaseLanguagePack() {
     }
 
     override fun buttonImageLabel(id: String?): String = when (id) {
-        "blue_bird" -> "Blue bird"
-        "red_roses" -> "Red roses"
         "breakfast" -> "Breakfast"
         "lunch" -> "Lunch"
         "dinner" -> "Dinner"

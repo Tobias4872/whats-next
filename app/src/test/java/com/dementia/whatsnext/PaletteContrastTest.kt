@@ -55,8 +55,6 @@ class PaletteContrastTest {
             "sing",
             "footcare",
             "hair_dresser",
-            "blue_bird",
-            "red_roses",
             "night_calendar"
         )
         pictures.forEach { picture ->

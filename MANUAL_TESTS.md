@@ -316,26 +316,25 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] The “Standardbild” row shows `Kalender`.
 - [ ] Tap the “Standardbild” row; the dialog lists the bundled pictures (“Kalender”,
       “Frühstück”, “Mittagessen”, “Abendessen”, “Lesen”, “Singen”, “Fußpflege”,
-      “Friseur”, “Blauer Vogel”, “Rote Rosen”) and shows a preview for the
-      selected picture.
-- [ ] Save “Blauer Vogel”; return to the clock. With no relevant appointment the
-      right-hand square shows the bird, with no text under it.
+      “Friseur”) and shows a preview for the selected picture.
+- [ ] Save “Lesen”; return to the clock. With no relevant appointment the
+      right-hand square shows the reading picture, with no text under it.
 - [ ] Transparent areas of the image show the page background in both day and
       night.
 - [ ] At night, the frame uses its lighter night colour.
 - [ ] Press and hold the picture; the frame changes to its pressed colour, the
       picture shrinks, and releasing still speaks.
-- [ ] Save “Rote Rosen”; by day the frame is dark `#252627` and pressed is
-      `#F6003E`. At night the frame is rose `#D96B86` and pressed is light pink
-      `#FFB3C6`.
+- [ ] Save “Singen”; by day the frame is dark violet `#4B3B7A` and pressed is
+      `#6D57A8`. At night the frame is light violet `#A291D6` and pressed is
+      `#D3C8F2`.
 - [ ] Force-stop and relaunch; the selected default picture remains selected.
 - [ ] Edit an appointment, choose a picture other than the default, and save.
       When that appointment is relevant, the clock shows its picture.
 - [ ] Choose “Standardbild” in the appointment editor: the global default is
       used again while the appointment is relevant.
 - [ ] Tap the picture anywhere: the whole-screen tap target still speaks.
-- [ ] `adb logcat -s WhatsNext` shows `button image 'blue_bird'` or
-      `button image 'red_roses'` after the respective default save.
+- [ ] `adb logcat -s WhatsNext` shows `button image 'reading'` or
+      `button image 'sing'` after the respective default save.
 
 ### ADMIN-8 — Spoken text editor
 - [ ] Tap the “Gesprochener Text” row; the seven fields show the language

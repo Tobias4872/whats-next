@@ -28,10 +28,6 @@ class ButtonImageCatalogTest {
 
     @Test
     fun `bundled images are labelled in both languages`() {
-        assertEquals("Blauer Vogel", ButtonImageCatalog.labelFor("blue_bird"))
-        assertEquals("Blue bird", ButtonImageCatalog.labelFor("blue_bird", EnglishLanguagePack))
-        assertEquals("Rote Rosen", ButtonImageCatalog.labelFor("red_roses"))
-        assertEquals("Red roses", ButtonImageCatalog.labelFor("red_roses", EnglishLanguagePack))
         assertEquals("Frühstück", ButtonImageCatalog.labelFor("breakfast"))
         assertEquals("Breakfast", ButtonImageCatalog.labelFor("breakfast", EnglishLanguagePack))
         assertEquals("Mittagessen", ButtonImageCatalog.labelFor("lunch"))

@@ -110,7 +110,7 @@ class AppointmentJsonTest {
             start = LocalDateTime.of(2026, 12, 3, 14, 0),
             title = "Hausarzt",
             durationMinutes = 60,
-            imageId = "red_roses"
+            imageId = "reading"
         )
 
         val decoded = AppointmentJson.decode(

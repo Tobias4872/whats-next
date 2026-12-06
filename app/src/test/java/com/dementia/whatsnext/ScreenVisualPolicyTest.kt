@@ -36,12 +36,12 @@ class ScreenVisualPolicyTest {
     @Test
     fun `an appointment with its own picture wins`() {
         val imageId = ScreenVisualPolicy.resolve(
-            plan = plan(appointment(imageId = "red_roses")),
+            plan = plan(appointment(imageId = "reading")),
             loadFailed = false,
-            defaultImageId = "blue_bird"
+            defaultImageId = "sing"
         )
 
-        assertEquals("red_roses", imageId)
+        assertEquals("reading", imageId)
     }
 
     @Test
@@ -49,10 +49,10 @@ class ScreenVisualPolicyTest {
         val imageId = ScreenVisualPolicy.resolve(
             plan = plan(appointment()),
             loadFailed = false,
-            defaultImageId = "blue_bird"
+            defaultImageId = "sing"
         )
 
-        assertEquals("blue_bird", imageId)
+        assertEquals("sing", imageId)
     }
 
     @Test
@@ -60,10 +60,10 @@ class ScreenVisualPolicyTest {
         val imageId = ScreenVisualPolicy.resolve(
             plan = plan(appointment(imageId = "gone")),
             loadFailed = false,
-            defaultImageId = "red_roses"
+            defaultImageId = "reading"
         )
 
-        assertEquals("red_roses", imageId)
+        assertEquals("reading", imageId)
     }
 
     @Test
@@ -91,7 +91,7 @@ class ScreenVisualPolicyTest {
     @Test
     fun `unreadable appointments keep the default picture`() {
         val imageId = ScreenVisualPolicy.resolve(
-            plan = plan(appointment(imageId = "red_roses")),
+            plan = plan(appointment(imageId = "reading")),
             loadFailed = true,
             defaultImageId = "calendar"
         )
@@ -108,7 +108,7 @@ class ScreenVisualPolicyTest {
                 now = LocalDateTime.of(2026, 12, 5, 19, 0)
             ),
             loadFailed = false,
-            defaultImageId = "blue_bird"
+            defaultImageId = "sing"
         )
 
         assertEquals(ButtonImageCatalog.NIGHT_ID, imageId)
@@ -152,7 +152,7 @@ class ScreenVisualPolicyTest {
         val imageId = ScreenVisualPolicy.resolve(
             plan = plan(
                 appointment = appointment(
-                    imageId = "red_roses",
+                    imageId = "reading",
                     start = LocalDateTime.of(2026, 12, 5, 19, 30)
                 ),
                 now = LocalDateTime.of(2026, 12, 5, 19, 0)
@@ -161,7 +161,7 @@ class ScreenVisualPolicyTest {
             defaultImageId = "calendar"
         )
 
-        assertEquals("red_roses", imageId)
+        assertEquals("reading", imageId)
     }
 
     @Test
@@ -220,9 +220,9 @@ class ScreenVisualPolicyTest {
                 now = LocalDateTime.of(2026, 12, 5, 19, 0)
             ),
             loadFailed = true,
-            defaultImageId = "blue_bird"
+            defaultImageId = "sing"
         )
 
-        assertEquals("blue_bird", imageId)
+        assertEquals("sing", imageId)
     }
 }

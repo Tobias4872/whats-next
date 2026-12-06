@@ -91,22 +91,6 @@ object ButtonImageCatalog {
             dayFramePressedRes = R.color.hair_dresser_frame_day_pressed,
             nightFrameRes = R.color.hair_dresser_frame_night,
             nightFramePressedRes = R.color.hair_dresser_frame_night_pressed
-        ),
-        ButtonImageChoice(
-            id = "blue_bird",
-            resId = R.drawable.blue_bird,
-            dayFrameRes = R.color.blue_bird_frame_day,
-            dayFramePressedRes = R.color.blue_bird_frame_day_pressed,
-            nightFrameRes = R.color.blue_bird_frame_night,
-            nightFramePressedRes = R.color.blue_bird_frame_night_pressed
-        ),
-        ButtonImageChoice(
-            id = "red_roses",
-            resId = R.drawable.red_roses,
-            dayFrameRes = R.color.red_roses_frame_day,
-            dayFramePressedRes = R.color.red_roses_frame_day_pressed,
-            nightFrameRes = R.color.red_roses_frame_night,
-            nightFramePressedRes = R.color.red_roses_frame_night_pressed
         )
     )
 

@@ -35,16 +35,6 @@
     <color name="calendar_frame_night">#A8845A</color>
     <color name="calendar_frame_night_pressed">#F0C878</color>
 
-    <color name="blue_bird_frame_day">#2C6E8A</color>
-    <color name="blue_bird_frame_day_pressed">#4C8FA5</color>
-    <color name="blue_bird_frame_night">#D8A84E</color>
-    <color name="blue_bird_frame_night_pressed">#F5D78E</color>
-
-    <color name="red_roses_frame_day">#252627</color>
-    <color name="red_roses_frame_day_pressed">#F6003E</color>
-    <color name="red_roses_frame_night">#D96B86</color>
-    <color name="red_roses_frame_night_pressed">#FFB3C6</color>
-
     <color name="breakfast_frame_day">#8A5A2B</color>
     <color name="breakfast_frame_day_pressed">#B87A3A</color>
     <color name="breakfast_frame_night">#C99A5B</color>
