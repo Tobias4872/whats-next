@@ -264,11 +264,14 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Add a one-time appointment with a short title, spoken sentence, picture,
       date, time, and duration; it appears in the list.
 - [ ] An empty title is refused; the dialog stays open.
-- [ ] The spoken-sentence field is prefilled with `$when $title.`; the
-      placeholder button inserts a token at the cursor; the speaker previews the
-      draft sentence.
-- [ ] The picture row shows the effective thumbnail; “Bild” lists “Standardbild”
-      plus the bundled pictures and updates the thumbnail when picked.
+- [ ] The spoken-sentence field is prefilled with `$when $title.`; the plus icon
+      to the left of the speaker inserts a token at the cursor; the speaker
+      previews the draft sentence.
+- [ ] Date and time are single rows: “Datum” and “Uhrzeit” on the left, the
+      selected value on the right; tapping each opens the platform picker.
+- [ ] The picture row shows the effective thumbnail; the “Bild” dropdown lists
+      “Standardbild” plus the bundled pictures and updates the thumbnail when
+      picked.
 - [ ] All duration choices work: 15, 30, 45, 60, 90, 120 minutes.
 - [ ] Create a daily and a weekly series; both save and show the expected
       schedule label.

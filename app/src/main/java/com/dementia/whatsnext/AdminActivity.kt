@@ -1834,11 +1834,38 @@ class AdminActivity : Activity() {
         }
         layout.addView(titleInput)
 
-        val dateButton = outlineButton(AppointmentLabels.dateLabel(date, pack)) { }
-        layout.addView(dateButton)
+        fun row(label: Int, action: View): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(TextView(this@AdminActivity).apply {
+                    text = getString(label)
+                    textSize = 18f
+                    setTextColor(getColor(R.color.day_foreground))
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f
+                    )
+                })
+                addView(action)
+            }
 
-        val timeButton = outlineButton(AppointmentLabels.timeLabel(time, pack)) { }
-        layout.addView(timeButton)
+        val dateButton = Button(this).apply {
+            text = AppointmentLabels.dateLabel(date, pack)
+            isAllCaps = false
+        }
+        layout.addView(row(R.string.appointment_date_label, dateButton).apply {
+            setPadding(0, dp(8), 0, 0)
+        })
+
+        val timeButton = Button(this).apply {
+            text = AppointmentLabels.timeLabel(time, pack)
+            isAllCaps = false
+        }
+        layout.addView(row(R.string.appointment_time_label, timeButton).apply {
+            setPadding(0, dp(4), 0, 0)
+        })
 
         addLabel(R.string.duration)
         val durations = DurationChoices.forExisting(existing)
@@ -1891,6 +1918,15 @@ class AdminActivity : Activity() {
         spokenRow.addView(spokenInput)
         spokenRow.addView(
             iconAction(
+                icon = R.drawable.ic_insert,
+                tint = getColor(R.color.accent),
+                description = getString(R.string.insert_placeholder)
+            ) {
+                showPlaceholderPicker(spokenInput)
+            }
+        )
+        spokenRow.addView(
+            iconAction(
                 icon = R.drawable.ic_speaker,
                 tint = getColor(R.color.accent),
                 description = getString(R.string.listen)
@@ -1910,13 +1946,14 @@ class AdminActivity : Activity() {
         )
         layout.addView(spokenRow)
 
-        layout.addView(outlineButton(getString(R.string.insert_placeholder)) {
-            showPlaceholderPicker(spokenInput)
-        })
-
         addLabel(R.string.appointment_image)
-        var imageId: String? = existing?.imageId?.let { ButtonImageCatalog.choiceFor(it)?.id }
-        val defaultImage = ButtonImageCatalog.choiceFor(ButtonImageCatalog.DEFAULT_ID)
+        var imageId: String? = existing?.imageId
+            ?.let { id -> ButtonImageCatalog.choices.firstOrNull { it.id == id }?.id }
+        val standardImage = ButtonImageCatalog.choiceFor(ButtonImageStore.read(this))
+            ?: ButtonImageCatalog.choiceFor(ButtonImageCatalog.DEFAULT_ID)
+        val imageIds = listOf<String?>(null) + ButtonImageCatalog.choices.map { it.id }
+        val imageLabels = listOf(getString(R.string.appointment_image_standard)) +
+            ButtonImageCatalog.choices.map { pack.buttonImageLabel(it.id) }
         val imageRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1927,26 +1964,37 @@ class AdminActivity : Activity() {
                 rightMargin = dp(16)
             }
         }
-        val imageButton = Button(this)
-        fun renderAppointmentImage() {
-            val choice = ButtonImageCatalog.choiceFor(imageId) ?: defaultImage
-            imageThumb.setImageResource(choice?.resId ?: R.drawable.calendar)
-            imageButton.text = if (imageId == null) {
-                getString(R.string.appointment_image_standard)
-            } else {
-                pack.buttonImageLabel(imageId)
+        val imageSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@AdminActivity,
+                android.R.layout.simple_spinner_item,
+                imageLabels
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
+            setSelection(imageIds.indexOf(imageId).coerceAtLeast(0))
         }
-        imageButton.setOnClickListener {
-            pickAppointmentImage(imageId) { picked ->
-                imageId = picked
+        fun renderAppointmentImage() {
+            val choice = ButtonImageCatalog.choiceFor(imageId) ?: standardImage
+            imageThumb.setImageResource(choice?.resId ?: R.drawable.calendar)
+        }
+        imageSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                imageId = imageIds[position]
                 renderAppointmentImage()
             }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         renderAppointmentImage()
         imageRow.addView(imageThumb)
         imageRow.addView(
-            imageButton,
+            imageSpinner,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         layout.addView(imageRow)
@@ -2094,21 +2142,6 @@ class AdminActivity : Activity() {
         }
 
         dialog.show()
-    }
-
-    private fun pickAppointmentImage(current: String?, onPicked: (String?) -> Unit) {
-        val ids = listOf<String?>(null) + ButtonImageCatalog.choices.map { it.id }
-        val labels = listOf(getString(R.string.appointment_image_standard)) +
-            ButtonImageCatalog.choices.map { pack.buttonImageLabel(it.id) }
-        val selected = ids.indexOf(current).let { if (it >= 0) it else 0 }
-        DividerAlertDialogBuilder(this)
-            .setTitle(R.string.appointment_image)
-            .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, which ->
-                onPicked(ids[which])
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun showPlaceholderPicker(target: EditText) {

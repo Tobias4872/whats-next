@@ -118,6 +118,8 @@
     <string name="spoken_sentence_hint">What should be said? e.g. $when dinner is served.</string>
     <string name="appointment_image">Image</string>
     <string name="appointment_image_standard">Default image</string>
+    <string name="appointment_date_label">Date</string>
+    <string name="appointment_time_label">Time</string>
     <string name="placeholders">Placeholders</string>
     <string name="placeholder_example">(e.g. %1$s)</string>
     <string name="insert_placeholder">Insert placeholder</string>
