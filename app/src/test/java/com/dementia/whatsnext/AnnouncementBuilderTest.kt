@@ -169,6 +169,20 @@ class AnnouncementBuilderTest {
     }
 
     @Test
+    fun `the earliest appointment tomorrow is announced in the evening`() {
+        val now = at(2026, 12, 3, 19, 0)
+        val appointments = listOf(
+            appointment(1, LocalDateTime.of(2026, 12, 4, 14, 0), "Kaffee", 60),
+            appointment(2, LocalDateTime.of(2026, 12, 4, 9, 0), "Physiotherapie", 60)
+        )
+
+        val text = AnnouncementBuilder.build(now, appointments)
+
+        assertTrue(text, text.contains("Morgen um 9 Uhr vormittags Physiotherapie."))
+        assertFalse(text, text.contains("Kaffee"))
+    }
+
+    @Test
     fun `no appointment is stated clearly`() {
         val text = AnnouncementBuilder.build(at(2026, 12, 3, 12, 0), emptyList())
         assertTrue(text.contains("Heute ist kein Termin."))
@@ -301,6 +315,20 @@ class AnnouncementBuilderTest {
 
         assertTrue(text.contains("Jetzt Hausarzt."))
         assertFalse(text.contains("3 Uhr nachmittags"))
+    }
+
+    @Test
+    fun `the most recently started ongoing appointment is announced as now`() {
+        val now = at(2026, 12, 3, 14, 5)
+        val appointments = listOf(
+            appointment(1, LocalDateTime.of(2026, 12, 3, 13, 55), "Frühstück", 60),
+            appointment(2, LocalDateTime.of(2026, 12, 3, 14, 0), "Hausarzt", 60)
+        )
+
+        val text = AnnouncementBuilder.build(now, appointments)
+
+        assertTrue(text, text.contains("Jetzt Hausarzt."))
+        assertFalse(text, text.contains("Frühstück"))
     }
 
     @Test

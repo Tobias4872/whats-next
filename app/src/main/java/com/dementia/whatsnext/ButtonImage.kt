@@ -128,8 +128,10 @@ object ButtonImageCatalog {
         (choices + nightChoice).firstOrNull { it.id == id }
 
     /** Unknown or missing ids fall back to the default picture. */
-    fun normalizedId(id: String?): String =
-        choiceFor(id)?.id ?: DEFAULT_ID
+    fun normalizedId(id: String?): String {
+        val choice = choiceFor(id) ?: return DEFAULT_ID
+        return choice.id
+    }
 
     fun labelFor(
         id: String?,

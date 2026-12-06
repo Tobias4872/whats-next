@@ -7,6 +7,12 @@ plugins {
     id("jacoco")
 }
 
+// 0.8.13 filters the enum `getEntries()` method the Kotlin compiler generates,
+// which would otherwise show as uncovered code with no source line to test.
+jacoco {
+    toolVersion = "0.8.13"
+}
+
 android {
     namespace = "com.dementia.whatsnext"
     compileSdk = 35

@@ -52,8 +52,16 @@ internal object AppLanguageStore {
 object AppLanguageResolver {
 
     /** System language before the caregiver has chosen one. */
-    fun systemLanguage(): String =
-        LocaleList.getDefault()[0]?.language ?: "en"
+    fun systemLanguage(): String = primaryLanguage(LocaleList.getDefault())
+
+    /**
+     * The primary locale's language, or English when the list has none.
+     * Split from [systemLanguage] so the empty-list fallback is testable.
+     */
+    internal fun primaryLanguage(locales: LocaleList): String {
+        val primary = locales[0] ?: return "en"
+        return primary.language
+    }
 
     /**
      * The stored choice wins. Before the first-run picker has stored one, the

@@ -29,7 +29,7 @@ adb logcat -s WhatsNext
 
 ## 0. First-run language
 
-### LANG-1 — First launch picker (checked)
+### LANG-1 — First language pick results in proper screen and spoken texts
 - [ ] Clear app data or install fresh.
 - [ ] Launch the app: a bilingual “Sprache / Language” screen offers “Deutsch”
       and “English”; no clock is shown yet.
@@ -47,7 +47,7 @@ adb logcat -s WhatsNext
       recreates.
 - [ ] Untouched default sentences are in the new language; customized sentences
       remain exactly as written.
-- [ ] Return to the clock; the date, period, announcements, and TTS voice use the
+- [ ] Return to the clock; the date, time, period, announcements, and TTS voice use the
       new language.
 
 ## 1. Offline TTS

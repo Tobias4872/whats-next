@@ -24,6 +24,6 @@ object AppointmentTitle {
         } else {
             cleaned.substring(0, AnnouncementBuilder.MAX_TITLE_CHARS).trim()
         }
-        return limited.ifBlank { fallback }
+        return limited
     }
 }

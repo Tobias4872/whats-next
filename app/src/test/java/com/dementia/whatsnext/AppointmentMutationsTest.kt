@@ -54,14 +54,15 @@ class AppointmentMutationsTest {
     )
 
     @Test
-    fun `add assigns the next id`() {
+    fun `add assigns the next id after the highest one`() {
+        val existing = listOf(once(id = 5), once(id = 3), once(id = 7))
         val result = AppointmentMutations.add(
-            listOf(once(id = 5)),
+            existing,
             once(title = "Zahnarzt")
         ) as AppointmentMutation.Success
 
-        assertEquals(6L, result.changed!!.id)
-        assertEquals(2, result.appointments.size)
+        assertEquals(8L, result.changed!!.id)
+        assertEquals(4, result.appointments.size)
     }
 
     @Test

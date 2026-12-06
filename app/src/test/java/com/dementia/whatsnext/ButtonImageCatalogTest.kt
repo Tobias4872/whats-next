@@ -63,11 +63,10 @@ class ButtonImageCatalogTest {
 
     @Test
     fun `the evening picture is bundled but not selectable`() {
-        val night = requireNotNull(
-            ButtonImageCatalog.choiceFor(ButtonImageCatalog.NIGHT_ID)
-        )
+        val night = ButtonImageCatalog.nightChoice
 
         assertEquals("night_calendar", ButtonImageCatalog.NIGHT_ID)
+        assertEquals(ButtonImageCatalog.NIGHT_ID, night.id)
         assertTrue(night.dayFrameRes != 0)
         assertTrue(night.dayFramePressedRes != 0)
         assertTrue(night.nightFrameRes != 0)
