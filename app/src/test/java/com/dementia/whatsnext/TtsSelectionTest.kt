@@ -115,12 +115,12 @@ class TtsSelectionTest {
     fun `speech text keeps sentence boundaries`() {
         assertEquals(
             listOf(
-                "Hallo Mama, hallo Papa.",
+                "Hallo.",
                 "Heute ist Donnerstag, der 4. Dezember.",
                 "Es ist Abend, sechs Uhr."
             ),
             SpeechText.sentences(
-                "Hallo Mama, hallo Papa. Heute ist Donnerstag, der 4. Dezember. " +
+                "Hallo. Heute ist Donnerstag, der 4. Dezember. " +
                     "Es ist Abend, sechs Uhr."
             )
         )

@@ -1,22 +1,15 @@
 package com.dementia.whatsnext
 
-import android.app.Activity
-import android.content.Context
 import android.view.View
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 /**
  * LANG-1: the first-run language choice.
@@ -26,14 +19,7 @@ import java.time.ZonedDateTime
  * and the offline TTS language.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "w1280dp-h800dp-land-mdpi")
-class LanguagePickerUiTest {
-
-    private val context: Context = ApplicationProvider.getApplicationContext()
-
-    private val now = ZonedDateTime.of(
-        2026, 12, 3, 15, 7, 0, 0, ZoneId.of("Europe/Berlin")
-    )
+class LanguagePickerUiTest : PatientScreenUiTest() {
 
     private val expectedGerman = ExpectedScreen(
         clockDate = "Donnerstag, 3. Dezember",
@@ -53,19 +39,6 @@ class LanguagePickerUiTest {
         ttsLanguage = "en"
     )
 
-    @Before
-    fun setUp() {
-        // "clear app data / install fresh": no stored language, no other state.
-        TestState.reset(context)
-        AppTime.override { now }
-    }
-
-    @After
-    fun tearDown() {
-        AppTime.reset()
-        TestState.reset(context)
-    }
-
     @Test
     fun `first launch offers the picker and German is kept across a restart`() {
         launchClock().use { scenario ->
@@ -83,7 +56,7 @@ class LanguagePickerUiTest {
             // Language picker is closed and main screen show German texts
             scenario.onActivity { activity ->
                 assertNull(activity.findViewById<View>(R.id.language_picker))
-                assertEquals("de", locale(activity))
+                assertEquals("de", languageOf(activity))
                 assertPatientScreenLanguage(activity, expectedGerman)
             }
         }
@@ -91,14 +64,14 @@ class LanguagePickerUiTest {
         // The caregiver screen is a second activity.
         ActivityScenario.launch(AdminActivity::class.java).use { caregiver ->
             idleMainLooper()
-            caregiver.onActivity { activity -> assertEquals("de", locale(activity)) }
+            caregiver.onActivity { activity -> assertEquals("de", languageOf(activity)) }
         }
 
         // "Restart the app": a fresh activity must not show the picker again.
         launchClock().use { scenario ->
             scenario.onActivity { activity ->
                 assertNull(activity.findViewById<View>(R.id.language_picker))
-                assertEquals("de", locale(activity))
+                assertEquals("de", languageOf(activity))
                 assertPatientScreenLanguage(activity, expectedGerman)
             }
         }
@@ -124,53 +97,14 @@ class LanguagePickerUiTest {
 
             scenario.onActivity { activity ->
                 assertNull(activity.findViewById<View>(R.id.language_picker))
-                assertEquals("en", locale(activity))
+                assertEquals("en", languageOf(activity))
                 assertPatientScreenLanguage(activity, expectedEnglish)
             }
         }
 
         ActivityScenario.launch(AdminActivity::class.java).use { caregiver ->
             idleMainLooper()
-            caregiver.onActivity { activity -> assertEquals("en", locale(activity)) }
+            caregiver.onActivity { activity -> assertEquals("en", languageOf(activity)) }
         }
     }
-
-    private fun launchClock(): ActivityScenario<MainActivity> {
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
-        idleMainLooper()
-        return scenario
-    }
-
-    private fun assertPatientScreenLanguage(
-        activity: MainActivity,
-        expected: ExpectedScreen
-    ) {
-        val clock = requireNotNull(activity.findViewById<ClockView>(R.id.patient_clock))
-
-        assertEquals(expected.clockDate, clock.dateText())
-        assertEquals(expected.clockTime, clock.timeText())
-        assertEquals(expected.period, clock.periodText())
-        assertEquals(expected.ttsLanguage, activity.ttsLocale.language)
-
-        assertEquals(
-            expected.announcement,
-            AnnouncementComposer.compose(
-                now,
-                AppointmentLoadResult.Empty,
-                activity.spokenTemplates,
-                AppLanguageResolver.pack(activity)
-            )
-        )
-    }
-
-    private fun locale(activity: Activity): String =
-        activity.resources.configuration.locales[0].language
-
-    private data class ExpectedScreen(
-        val clockDate: String,
-        val clockTime: String,
-        val period: String,
-        val announcement: String,
-        val ttsLanguage: String
-    )
 }

@@ -367,8 +367,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       Text”; “Einstellungen” returns to the settings page.
 - [ ] The save button is at the top, directly below the intro; there is no
       global placeholder, listen, or reset button.
-- [ ] Change the greeting to “Hallo Mama, hallo Papa.”; save; return to the clock
-      and tap. The new greeting is spoken first.
+- [ ] Change the greeting to Hi.”; save; return to the clock and tap. The
+      new greeting is spoken first.
 - [ ] Edit the appointment fallback to a different sentence using `$when` and
       `$title`; tap the speaker icon next to that line. It speaks only that line
       with example values.
