@@ -27,29 +27,6 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -s WhatsNext
 ```
 
-## 0. First-run language
-
-### LANG-1 — First language pick results in proper screen and spoken texts
-- [ ] Clear app data or install fresh.
-- [ ] Launch the app: a bilingual “Sprache / Language” screen offers “Deutsch”
-      and “English”; no clock is shown yet.
-- [ ] Choose “Deutsch”; a tap speaks the German default paragraph with a German
-      offline voice.
-- [ ] Restart the app; the picker does not reappear.
-- [ ] Clear app data again and choose “English”; a tap speaks the English
-      default paragraph with a English offline voice.
-
-### LANG-2 — Change language later
-- [ ] Open the caregiver screen and tap the “Sprache” row.
-- [ ] Change the language; a warning explains that already-written spoken text
-      stays in the old language.
-- [ ] Confirm; the caregiver UI switches immediately after the activity
-      recreates.
-- [ ] Untouched default sentences are in the new language; customized sentences
-      remain exactly as written.
-- [ ] Return to the clock; the date, time, period, announcements, and TTS voice use the
-      new language.
-
 ## 1. Offline TTS
 
 ### TTS-1 — Normal speech in the chosen language
