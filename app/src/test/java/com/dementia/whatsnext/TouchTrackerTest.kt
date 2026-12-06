@@ -1,7 +1,9 @@
 package com.dementia.whatsnext
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TouchTrackerTest {
@@ -115,6 +117,8 @@ class TouchTrackerTest {
         val tracker = tracker()
 
         assertNull(tracker.onEvent(TouchEvent.PointerDown))
+        assertNull(tracker.onEvent(TouchEvent.Move(10f, 10f)))
+        assertFalse(tracker.isSwiped)
         assertNull(tracker.onEvent(TouchEvent.Cancel))
         assertNull(tracker.onEvent(TouchEvent.Up(1000L)))
     }
@@ -122,5 +126,25 @@ class TouchTrackerTest {
     @Test
     fun `up without a down is ignored`() {
         assertNull(tracker().onEvent(TouchEvent.Up(1000L)))
+    }
+
+    @Test
+    fun `swipe state follows the current gesture`() {
+        val tracker = tracker()
+
+        tracker.onEvent(TouchEvent.Down(300f, 300f, 0L))
+        assertFalse(tracker.isSwiped)
+
+        tracker.onEvent(TouchEvent.Move(320f, 300f))
+        assertFalse(tracker.isSwiped)
+
+        tracker.onEvent(TouchEvent.Move(360f, 300f))
+        assertTrue(tracker.isSwiped)
+
+        tracker.onEvent(TouchEvent.Move(380f, 300f))
+        assertTrue(tracker.isSwiped)
+
+        tracker.onEvent(TouchEvent.Up(1000L))
+        assertFalse(tracker.isSwiped)
     }
 }

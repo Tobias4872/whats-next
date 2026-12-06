@@ -1,6 +1,7 @@
 package com.dementia.whatsnext
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LanguageResolutionTest {
@@ -38,8 +39,29 @@ class LanguageResolutionTest {
     }
 
     @Test
+    fun `language codes parse to the matching language`() {
+        assertEquals(AppLanguage.GERMAN, AppLanguage.fromCode("de"))
+        assertEquals(AppLanguage.ENGLISH, AppLanguage.fromCode("en"))
+        assertNull(AppLanguage.fromCode(null))
+        assertNull(AppLanguage.fromCode("fr"))
+        assertNull(AppLanguage.fromCode("DE"))
+    }
+
+    @Test
     fun `language codes map to the matching pack`() {
         assertEquals(AppLanguage.GERMAN, AppLanguageResolver.pack(AppLanguage.GERMAN).language)
         assertEquals(AppLanguage.ENGLISH, AppLanguageResolver.pack(AppLanguage.ENGLISH).language)
+    }
+
+    @Test
+    fun `templates resolve to the language defaults`() {
+        assertEquals(
+            SpokenTemplates.defaults(AppLanguage.GERMAN),
+            AppLanguageResolver.templates(AppLanguage.GERMAN)
+        )
+        assertEquals(
+            SpokenTemplates.defaults(AppLanguage.ENGLISH),
+            AppLanguageResolver.templates(AppLanguage.ENGLISH)
+        )
     }
 }

@@ -177,6 +177,23 @@ class KioskCoordinatorTest {
     }
 
     @Test
+    fun `disable reports failure when only package cleanup fails`() {
+        val fake = FakeKioskPolicy(clearPackagesResult = false)
+
+        assertFalse(KioskCoordinator(fake).disable())
+        assertEquals(
+            listOf(
+                "isDeviceOwner",
+                "persistDisabled(true)",
+                "stopLockTask",
+                "clearHome",
+                "clearLockTaskPackages"
+            ),
+            fake.calls
+        )
+    }
+
+    @Test
     fun `stop lock task failure does not block cleanup`() {
         val fake = FakeKioskPolicy(stopResult = false)
 

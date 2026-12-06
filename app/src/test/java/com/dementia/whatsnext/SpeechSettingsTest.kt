@@ -25,6 +25,10 @@ class SpeechSettingsTest {
             "de-de-voice",
             SpeechSettings(voiceName = "  de-de-voice ").sanitized().voiceName
         )
+        assertEquals(
+            "de-de-voice",
+            SpeechSettings(voiceName = "de-de-voice").sanitized().voiceName
+        )
         assertNull(SpeechSettings(voiceName = "   ").sanitized().voiceName)
     }
 

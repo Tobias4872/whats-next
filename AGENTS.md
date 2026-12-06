@@ -249,10 +249,10 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   settings order. Every page starts with a breadcrumb:
   “← Hauptbildschirm / Einstellungen [/ Termine | / Gesprochener Text]”.
   “Hauptbildschirm” finishes the caregiver activity and returns to the clock;
-  “Einstellungen” returns to the settings page; the current page is the bold,
-  non-clickable last crumb. The breadcrumb scrolls with the page content (it is
-  not sticky). Hardware Back still goes up one level (subpage → Einstellungen,
-  Einstellungen → main screen).
+  “Einstellungen” returns to the settings page; clickable ancestors are
+  underlined, and the current page is the bold, non-clickable, plain last crumb.
+  The breadcrumb scrolls with the page content (it is not sticky). Hardware Back
+  still goes up one level (subpage → Einstellungen, Einstellungen → main screen).
 - **Settings are rows, not buttons.** The settings page is a list of tappable
   rows (bold label, muted current value, chevron), at least 72 dp high, not a
   column of filled buttons. Use the `space_*` dimens for the caregiver screen

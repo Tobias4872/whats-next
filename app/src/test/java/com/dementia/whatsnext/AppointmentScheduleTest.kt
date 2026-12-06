@@ -224,4 +224,86 @@ class AppointmentScheduleTest {
             AppointmentSchedule.nextOccurrence(daily, LocalDate.of(2026, 12, 3))
         )
     }
+
+    @Test
+    fun `a reversed range has no occurrences`() {
+        val item = appointment(
+            LocalDateTime.of(2026, 12, 3, 14, 0),
+            Recurrence.DAILY
+        )
+
+        assertEquals(
+            emptyList<Appointment>(),
+            AppointmentSchedule.occurrences(
+                listOf(item),
+                LocalDate.of(2026, 12, 5),
+                LocalDate.of(2026, 12, 1)
+            )
+        )
+    }
+
+    @Test
+    fun `weekly next occurrence skips excluded dates`() {
+        val weekly = appointment(
+            LocalDateTime.of(2026, 12, 1, 14, 0),
+            Recurrence.WEEKLY,
+            setOf(LocalDate.of(2026, 12, 8))
+        )
+
+        assertEquals(
+            LocalDate.of(2026, 12, 15),
+            AppointmentSchedule.nextOccurrence(weekly, LocalDate.of(2026, 12, 8))
+        )
+    }
+
+    @Test
+    fun `one-time occurrences outside the range are skipped`() {
+        val item = appointment(LocalDateTime.of(2026, 12, 3, 14, 0))
+
+        assertEquals(
+            emptyList<Appointment>(),
+            AppointmentSchedule.occurrences(
+                listOf(item),
+                LocalDate.of(2026, 12, 5),
+                LocalDate.of(2026, 12, 10)
+            )
+        )
+        assertEquals(
+            emptyList<Appointment>(),
+            AppointmentSchedule.occurrences(
+                listOf(item),
+                LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 2)
+            )
+        )
+    }
+
+    @Test
+    fun `an excluded one-time occurrence is skipped`() {
+        val item = appointment(
+            start = LocalDateTime.of(2026, 12, 3, 14, 0),
+            excludedDates = setOf(LocalDate.of(2026, 12, 3))
+        )
+
+        assertEquals(
+            emptyList<Appointment>(),
+            AppointmentSchedule.occurrences(
+                listOf(item),
+                LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 5)
+            )
+        )
+    }
+
+    @Test
+    fun `one-time next occurrence is null when its date is excluded`() {
+        val item = appointment(
+            start = LocalDateTime.of(2026, 12, 3, 14, 0),
+            excludedDates = setOf(LocalDate.of(2026, 12, 3))
+        )
+
+        assertNull(
+            AppointmentSchedule.nextOccurrence(item, LocalDate.of(2026, 12, 3))
+        )
+    }
 }

@@ -34,13 +34,16 @@ internal object AppointmentJson {
         return buildList {
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
-                val excludedDates = obj.optJSONArray("excludedDates")?.let { dates ->
+                val dates = obj.optJSONArray("excludedDates")
+                val excludedDates = if (dates == null) {
+                    emptySet<LocalDate>()
+                } else {
                     buildSet {
                         for (j in 0 until dates.length()) {
                             add(LocalDate.parse(dates.getString(j)))
                         }
                     }
-                } ?: emptySet()
+                }
                 add(
                     Appointment(
                         id = obj.optLong("id", 0L),
@@ -88,7 +91,7 @@ internal fun parseStoredAppointments(raw: String?): AppointmentLoadResult {
     return try {
         AppointmentLoadResult.Success(AppointmentJson.decode(raw))
     } catch (e: Exception) {
-        AppointmentLoadResult.Failed(e.message ?: "invalid appointment data")
+        AppointmentLoadResult.Failed(e.toString())
     }
 }
 

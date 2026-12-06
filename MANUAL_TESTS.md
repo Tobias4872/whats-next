@@ -239,7 +239,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       directly on “Einstellungen”.
 - [ ] No unlock dialog appears.
 - [ ] The header is the breadcrumb “← Hauptbildschirm / Einstellungen”.
-      “Hauptbildschirm” is a link; “Einstellungen” is bold and not clickable.
+      “Hauptbildschirm” is an underlined link; “Einstellungen” is bold, not
+      underlined, and not clickable.
 - [ ] The breadcrumb is 48 dp high and scrolls with the page; it is not sticky.
 - [ ] The page is a list of tappable rows, each with a bold label, a muted
       current value and a “›” chevron: “Anzeige”, “Stimme”, “Sprache”,
@@ -257,8 +258,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 
 ### ADMIN-2 — Appointments subpage
 - [ ] Tap the “Termine” row; the breadcrumb reads “← Hauptbildschirm /
-      Einstellungen / Termine”. “Termine” is bold; the first two segments are
-      links.
+      Einstellungen / Termine”. “Termine” is bold and not underlined; the first
+      two segments are underlined links.
 - [ ] “Neuer Termin” is above the appointment list, directly below the
       breadcrumb; the list is below it.
 - [ ] Add a one-time appointment with a short title, spoken sentence, picture,

@@ -77,4 +77,20 @@ class ButtonImageCatalogTest {
             ButtonImageCatalog.choices.none { it.id == ButtonImageCatalog.NIGHT_ID }
         )
     }
+
+    @Test
+    fun `the night picture keeps its id and labels`() {
+        assertEquals(
+            "night_calendar",
+            ButtonImageCatalog.normalizedId(ButtonImageCatalog.NIGHT_ID)
+        )
+        assertEquals(
+            "Nachtkalender",
+            ButtonImageCatalog.labelFor(ButtonImageCatalog.NIGHT_ID)
+        )
+        assertEquals(
+            "Night calendar",
+            ButtonImageCatalog.labelFor(ButtonImageCatalog.NIGHT_ID, EnglishLanguagePack)
+        )
+    }
 }

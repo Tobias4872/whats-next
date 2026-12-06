@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -612,5 +613,33 @@ class AnnouncementBuilderTest {
                 now = LocalDateTime.of(2026, 12, 3, 15, 0)
             )
         )
+    }
+
+    @Test
+    fun `compatibility word helpers delegate to the pack`() {
+        val date = LocalDate.of(2026, 12, 3)
+
+        assertEquals("Donnerstag", AnnouncementBuilder.weekday(date))
+        assertEquals("Thursday", AnnouncementBuilder.weekday(date, EnglishLanguagePack))
+        assertEquals("Dezember", AnnouncementBuilder.month(date))
+        assertEquals("December", AnnouncementBuilder.month(date, EnglishLanguagePack))
+        assertEquals("dritte", AnnouncementBuilder.ordinal(3))
+        assertEquals("third", AnnouncementBuilder.ordinal(3, EnglishLanguagePack))
+    }
+
+    @Test
+    fun `an over long title without spaces is cut to the limit`() {
+        val long = "a".repeat(AnnouncementBuilder.MAX_TITLE_CHARS + 20)
+        val now = at(2026, 12, 3, 17, 0)
+        val appointments = listOf(
+            appointment(1, LocalDateTime.of(2026, 12, 3, 18, 0), long, 60)
+        )
+
+        val spoken = AnnouncementBuilder.build(now, appointments)
+            .substringAfter("Um 6 Uhr abends ")
+            .removeSuffix(".")
+
+        assertEquals(AnnouncementBuilder.MAX_TITLE_CHARS, spoken.length)
+        assertTrue(long.startsWith(spoken))
     }
 }

@@ -298,4 +298,20 @@ class AdminPresentationTest {
             assertEquals(AdminCrumb.valueOf(page.name), trail.last())
         }
     }
+
+    @Test
+    fun `recurring appointments at the same time are ordered by title`() {
+        val b = appointment(
+            start = LocalDateTime.of(2026, 12, 7, 9, 0),
+            title = "B",
+            recurrence = Recurrence.DAILY
+        )
+        val a = appointment(
+            start = LocalDateTime.of(2026, 12, 7, 9, 0),
+            title = "A",
+            recurrence = Recurrence.WEEKLY
+        )
+
+        assertEquals(listOf(a, b), AppointmentListOrder.forDisplay(listOf(b, a)))
+    }
 }

@@ -146,4 +146,15 @@ class TtsSelectionTest {
         state.clear()
         assertTrue(state.isStale("b"))
     }
+
+    @Test
+    fun `an unsupported language keeps its offline voice without country priority`() {
+        val french = VoiceInfo("fr", "fr", "FR", 400, 100, networkRequired = false)
+
+        assertEquals(100, french.latency)
+        assertEquals(
+            listOf("fr"),
+            VoiceRanking.candidates(listOf(french), "fr").map { it.name }
+        )
+    }
 }

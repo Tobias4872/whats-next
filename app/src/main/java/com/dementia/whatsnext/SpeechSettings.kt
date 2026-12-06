@@ -16,7 +16,9 @@ data class SpeechSettings(
         val clamped = ratePercent.coerceIn(MIN_RATE_PERCENT, MAX_RATE_PERCENT)
         val snapped = MIN_RATE_PERCENT +
             ((clamped - MIN_RATE_PERCENT + STEP_PERCENT / 2) / STEP_PERCENT) * STEP_PERCENT
-        val voice = voiceName?.trim()?.takeIf { it.isNotEmpty() }
+        val voice = voiceName?.let { name ->
+            name.trim().takeIf { it.isNotEmpty() }
+        }
         return copy(ratePercent = snapped, voiceName = voice)
     }
 

@@ -6,6 +6,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -360,7 +361,7 @@ class AdminActivity : Activity() {
 
             val crumbView = TextView(this).apply {
                 text = item.label
-                textSize = if (item.current) 22f else 18f
+                textSize = 18f
                 setTextColor(
                     getColor(
                         if (item.current) R.color.day_foreground else R.color.accent
@@ -379,6 +380,8 @@ class AdminActivity : Activity() {
                     isClickable = false
                     isFocusable = false
                 } else {
+                    // Underline ancestors so links read apart from the bold current page.
+                    paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
                     isClickable = true
                     isFocusable = true
                     background = selectableBackground()
