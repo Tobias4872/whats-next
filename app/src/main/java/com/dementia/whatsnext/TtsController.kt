@@ -59,6 +59,13 @@ class TtsController(
     var activeVoice: VoiceInfo? = null
         private set
 
+    /**
+     * Locale requested from the engine for the active language. Exposed so the
+     * JVM UI test can assert that the language choice reaches TTS.
+     */
+    internal val languageLocale: Locale
+        get() = Locale.forLanguageTag(pack.language.code)
+
     @Volatile
     var isReady: Boolean = false
         private set
@@ -139,7 +146,7 @@ class TtsController(
 
         Log.i(TAG, "defaultEngine=${engine.defaultEngine}")
 
-        val baseLocale = Locale.forLanguageTag(pack.language.code)
+        val baseLocale = languageLocale
         val languageResult = engine.setLanguage(baseLocale)
         Log.i(
             TAG,

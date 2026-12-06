@@ -38,6 +38,28 @@ class AnnouncementRendererTest {
     }
 
     @Test
+    fun `a blank custom sentence falls back to the default template`() {
+        val appointment = Appointment(
+            start = LocalDateTime.of(2026, 12, 3, 18, 0),
+            title = "Dinner",
+            durationMinutes = 60,
+            spokenTemplate = ""
+        )
+        val plan = AnnouncementPlanner.plan(at(2026, 12, 3, 17, 0), listOf(appointment))
+        val planned = requireNotNull(plan.appointment)
+
+        assertEquals(
+            "Um 6 Uhr abends Dinner.",
+            AnnouncementRenderer.appointmentSentence(
+                plan,
+                planned,
+                SpokenTemplates.defaults(AppLanguage.GERMAN),
+                GermanLanguagePack
+            )
+        )
+    }
+
+    @Test
     fun `blank sentences are filtered from the paragraph`() {
         val plan = AnnouncementPlanner.plan(at(2026, 12, 3, 17, 0), emptyList())
         val empty = SpokenTemplates("", "", "", "", "", "", "")

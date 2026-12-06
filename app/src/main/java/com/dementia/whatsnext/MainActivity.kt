@@ -26,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import java.time.ZonedDateTime
+import java.util.Locale
 
 private const val TAG = "WhatsNext"
 
@@ -50,6 +51,13 @@ class MainActivity : Activity() {
     private var appointmentsUnreadable = false
     private var defaultImageId: String = ButtonImageCatalog.DEFAULT_ID
     private var shownImageId: String? = null
+
+    /**
+     * Internal seams for LanguagePickerUiTest: the templates and TTS locale the
+     * screen actually uses. Not part of the app's UI surface.
+     */
+    internal val spokenTemplates: SpokenTemplates get() = templates
+    internal val ttsLocale: Locale get() = tts.languageLocale
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -87,7 +95,7 @@ class MainActivity : Activity() {
             setBackgroundColor(getColor(R.color.day_background))
         }
 
-        clockView = ClockView(this)
+        clockView = ClockView(this).apply { id = R.id.patient_clock }
         root.addView(
             clockView,
             FrameLayout.LayoutParams(

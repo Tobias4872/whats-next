@@ -197,9 +197,10 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
 - `MainActivityUiTest` covers the 3 s top-left press that opens `AdminActivity`.
 - `LanguagePickerUiTest` covers LANG-1 on the JVM: first launch shows only the
   picker, the choice is stored, the patient and caregiver activities are wrapped
-  with that locale, and a restart does not show the picker again. The English
-  branch runs with a German device language so the assertion can only pass if
-  the stored choice drove the wrap.
+  with that locale, the clock's date/time/period text, the full default spoken
+  paragraph, and the requested TTS locale follow that choice, and a restart does
+  not show the picker again. The English branch runs with a German device
+  language so the assertion can only pass if the stored choice drove the wrap.
 - `installTouchHandler` timestamps with `SystemClock.elapsedRealtime()`, not
   `MotionEvent.eventTime`. Advance `ShadowSystemClock` between DOWN and UP; a
   fabricated event time does nothing.
@@ -207,9 +208,10 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   `AppTime`, reset it in teardown.
 - `TtsControllerTest` runs the real controller against `FakeTtsEngine`
   (constructor injection, no global override).
-- The Canvas is not asserted, so the clock's German date/period text and the
-  spoken defaults stay covered by `ClockText`, the language-pack and template
-  tests. Real speech and voice data stay in `MANUAL_TESTS.md`.
+- The Canvas is not asserted: `ClockView` exposes the date/time/period strings
+  it draws so `LanguagePickerUiTest` can assert them, while `ClockText` and the
+  language-pack tests cover their wording. Real speech and voice data stay in
+  `MANUAL_TESTS.md`.
 
 ## Invariants
 

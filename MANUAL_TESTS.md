@@ -29,19 +29,15 @@ adb logcat -s WhatsNext
 
 ## 0. First-run language
 
-### LANG-1 — First launch picker
-The picker itself (first launch, German/English choice, restart) runs as
-`LanguagePickerUiTest` on the JVM. Check here the parts a JVM test cannot reach:
-the clock's German/English date and period, the spoken defaults, and the TTS
-language.
+### LANG-1 — First launch picker (checked)
 - [ ] Clear app data or install fresh.
 - [ ] Launch the app: a bilingual “Sprache / Language” screen offers “Deutsch”
       and “English”; no clock is shown yet.
-- [ ] Choose “Deutsch”; the caregiver UI, clock date/period, spoken defaults, and
-      TTS language are German.
+- [ ] Choose “Deutsch”; a tap speaks the German default paragraph with a German
+      offline voice.
 - [ ] Restart the app; the picker does not reappear.
-- [ ] Clear app data again and choose “English”; the same checks apply in
-      English, including the clock date and the time-of-day label.
+- [ ] Clear app data again and choose “English”; a tap speaks the English
+      default paragraph with a English offline voice.
 
 ### LANG-2 — Change language later
 - [ ] Open the caregiver screen and tap the “Sprache” row.

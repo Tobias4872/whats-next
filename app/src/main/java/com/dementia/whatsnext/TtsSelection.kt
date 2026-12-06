@@ -13,7 +13,6 @@ object SpeechText {
         return text.trim()
             .split(sentenceEnd)
             .map(String::trim)
-            .filter(String::isNotEmpty)
     }
 }
 

@@ -87,6 +87,15 @@ class ClockView(context: Context) : View(context) {
         invalidate()
     }
 
+    /** The date text [onDraw] paints; exposed to the JVM UI test. */
+    internal fun dateText(): String = ClockText.date(now, pack)
+
+    /** The clock time [onDraw] paints; exposed to the JVM UI test. */
+    internal fun timeText(): String = ClockText.time(now, pack)
+
+    /** The time-of-day label [onDraw] paints; exposed to the JVM UI test. */
+    internal fun periodText(): String = pack.period(now.hour)
+
     fun setNight(value: Boolean) {
         night = value
         invalidate()
@@ -158,17 +167,17 @@ class ClockView(context: Context) : View(context) {
 
         datePaint.color = muted
         datePaint.textSize = layout.dateTextSize
-        drawCentered(canvas, ClockText.date(now, pack), layout.clockCenterX, layout.dateY, datePaint)
+        drawCentered(canvas, dateText(), layout.clockCenterX, layout.dateY, datePaint)
 
         timePaint.color = foreground
         timePaint.textSize = layout.timeTextSize
-        drawCentered(canvas, ClockText.time(now, pack), layout.clockCenterX, layout.timeY, timePaint)
+        drawCentered(canvas, timeText(), layout.clockCenterX, layout.timeY, timePaint)
 
         periodPaint.color = muted
         periodPaint.textSize = layout.periodTextSize
         drawCentered(
             canvas,
-            pack.period(now.hour),
+            periodText(),
             layout.clockCenterX,
             layout.periodY,
             periodPaint

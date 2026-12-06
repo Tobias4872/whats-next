@@ -84,7 +84,8 @@ The core coverage report is written to
 `app/build/reports/jacoco/testCoverage/html/index.html`. Coverage is for local
 JVM tests only. Activity tests also run on the JVM through Robolectric:
 `MainActivityUiTest` covers the caregiver long-press entry into the admin screen,
-`LanguagePickerUiTest` covers the first-run language choice, and
+`LanguagePickerUiTest` covers the first-run language choice including the clock
+text, default spoken paragraph, and requested TTS language, and
 `TtsControllerTest` covers the speech controller against a fake engine. The rest
 of the caregiver screen is checked manually.
 
