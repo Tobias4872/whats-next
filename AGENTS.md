@@ -138,7 +138,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - `TouchGesture`: pure tap policy; `TouchGestureTest` guards it.
 - `TouchTracker`: pure MotionEvent state machine behind `TouchGesture`.
 - `AnnouncementPlanner`: pure, language-free decision of what is relevant
-  (now/soon/later/tomorrow, no-more/no-today).
+  (now/soon/later/tomorrow, no-more/no-today); the evening preview picks
+  tomorrow's first non-daily occurrence only.
 - `AnnouncementRenderer`: fills caregiver templates with language-pack values.
 - `AnnouncementBuilder`: compatibility facade over planner + renderer; keeps the
   old German defaults and tests.
@@ -265,7 +266,11 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
 - **Announcement window:** "Gleich"/"Soon" within 30 min before start;
   "Jetzt"/"Now" from start until `min(duration / 3, 15 min)`; afterwards ignore
   it. An ongoing appointment inside the window beats a later upcoming one. Say
-  the no-more sentence if one existed today, else the no-today sentence.
+  the no-more sentence if one existed today, else the no-today sentence. From
+  `AnnouncementPlanner.EVENING_HOUR` (18:00), when nothing is left today,
+  announce tomorrow's earliest one-time or weekly occurrence; a daily series
+  (breakfast, lunch) is routine and is skipped, so a next day with only daily
+  series is announced as no-more/no-today alone.
 - **The appointment title is a short list label.** The spoken sentence is a
   separate, optional template. Without one, the global `appointment` template
   wraps the title (`$when $title.`), which preserves the old behaviour. With one,
@@ -348,10 +353,10 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   (18:00) until midnight, when nothing is ongoing or upcoming today, the bundled
   `night_calendar` picture is shown; it deliberately replaces tomorrow's preview
   until the day rolls over, while the spoken paragraph may still announce
-  tomorrow. The evening picture is not selectable by a caregiver. The
-  appointment picture is per series (`Appointment.imageId`, optional in JSON);
-  the default picture is the global `button_image_id`, and unknown ids fall back
-  to `calendar`. Persist ids with `commit()`.
+  tomorrow's first non-daily appointment. The evening picture is not selectable
+  by a caregiver. The appointment picture is per series (`Appointment.imageId`,
+  optional in JSON); the default picture is the global `button_image_id`, and
+  unknown ids fall back to `calendar`. Persist ids with `commit()`.
 - **Night schedule and brightness are caregiver settings.** `NightMode` derives
   day/night from `DisplaySettings` — a quarter-hour window, default 22:00–07:00,
   night brightness default 15 %, day following the device unless the caregiver

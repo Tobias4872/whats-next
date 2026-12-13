@@ -33,8 +33,9 @@ object AnnouncementPlanner {
     private const val MAX_NOW_MINUTES = 15L
 
     /**
-     * From this hour the clock previews tomorrow, and the screen shows the
-     * evening picture when nothing is left today, until midnight.
+     * From this hour the clock previews tomorrow's first non-daily
+     * appointment, and the screen shows the evening picture when nothing is
+     * left today, until midnight.
      */
     const val EVENING_HOUR = 18
 
@@ -65,6 +66,7 @@ object AnnouncementPlanner {
 
             now.hour >= EVENING_HOUR -> appointments
                 .filter { it.start.toLocalDate() == date.plusDays(1) }
+                .filterNot { it.isRoutineDaily() }
                 .minByOrNull { it.start }
                 ?.let { PlannedAppointment(it, AppointmentWhen.TOMORROW, it.start) }
 
@@ -77,6 +79,14 @@ object AnnouncementPlanner {
             hadAppointmentsToday = todays.isNotEmpty()
         )
     }
+
+    /**
+     * A daily series is routine (breakfast, lunch); the evening preview only
+     * points at one-time and weekly appointments, so it does not end every day
+     * with the same sentence. A day with only daily series is announced as
+     * "no more today" alone.
+     */
+    private fun Appointment.isRoutineDaily(): Boolean = recurrence == Recurrence.DAILY
 
     /**
      * Used by the appointment editor to warn about a one-time appointment that

@@ -473,7 +473,7 @@ class AnnouncementBuilderTest {
     }
 
     @Test
-    fun `evening mentions tomorrows daily occurrence`() {
+    fun `evening skips tomorrows daily occurrence`() {
         val now = at(2026, 12, 3, 19, 0)
         val daily = Appointment(
             start = LocalDateTime.of(2026, 12, 1, 8, 0),
@@ -490,7 +490,36 @@ class AnnouncementBuilderTest {
         val text = AnnouncementBuilder.build(now, occurrences)
 
         assertTrue(text.contains("Heute ist kein weiterer Termin."))
-        assertTrue(text.contains("Morgen um 8 Uhr morgens Frühstück."))
+        assertFalse(text, text.contains("Frühstück"))
+        assertFalse(text, text.contains("Morgen um"))
+    }
+
+    @Test
+    fun `evening announces the first non-daily appointment tomorrow`() {
+        val now = at(2026, 12, 3, 19, 0)
+        val daily = Appointment(
+            start = LocalDateTime.of(2026, 12, 1, 8, 0),
+            title = "Frühstück",
+            durationMinutes = 30,
+            recurrence = Recurrence.DAILY
+        )
+        val weekly = Appointment(
+            start = LocalDateTime.of(2026, 11, 27, 14, 0),
+            title = "Friseurin",
+            durationMinutes = 60,
+            recurrence = Recurrence.WEEKLY
+        )
+        val occurrences = AppointmentSchedule.occurrences(
+            listOf(daily, weekly),
+            now.toLocalDate(),
+            now.toLocalDate().plusDays(1)
+        )
+
+        val text = AnnouncementBuilder.build(now, occurrences)
+
+        assertTrue(text.contains("Heute ist kein weiterer Termin."))
+        assertTrue(text, text.contains("Morgen um 2 Uhr nachmittags Friseurin."))
+        assertFalse(text, text.contains("Frühstück"))
     }
 
     @Test

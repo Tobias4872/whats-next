@@ -37,8 +37,8 @@ object ScreenVisualPolicy {
     /**
      * From [AnnouncementPlanner.EVENING_HOUR] with nothing ongoing or upcoming
      * today, the screen shows the evening picture until midnight. The planner's
-     * only remaining answer by then is tomorrow's first appointment; the screen
-     * deliberately hides that preview until the day rolls over.
+     * only remaining answer by then is tomorrow's first non-daily appointment;
+     * the screen deliberately hides that preview until the day rolls over.
      */
     private fun isEveningWithoutToday(plan: AnnouncementPlan): Boolean =
         plan.now.hour >= AnnouncementPlanner.EVENING_HOUR &&

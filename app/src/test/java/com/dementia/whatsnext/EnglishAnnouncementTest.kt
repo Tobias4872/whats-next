@@ -1,6 +1,7 @@
 package com.dementia.whatsnext
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -70,6 +71,37 @@ class EnglishAnnouncementTest {
 
     @Test
     fun `english evening includes no-more-today and tomorrow`() {
+        val earlierToday = Appointment(
+            start = LocalDateTime.of(2026, 12, 3, 10, 0),
+            title = "coffee",
+            durationMinutes = 30,
+            recurrence = Recurrence.ONCE
+        )
+        val appointment = Appointment(
+            start = LocalDateTime.of(2026, 12, 4, 8, 0),
+            title = "breakfast with the nurse",
+            durationMinutes = 30,
+            recurrence = Recurrence.ONCE
+        )
+        val occurrences = AppointmentSchedule.occurrences(
+            listOf(earlierToday, appointment),
+            at(2026, 12, 3, 19, 0).toLocalDate(),
+            at(2026, 12, 3, 19, 0).toLocalDate().plusDays(1)
+        )
+
+        val text = AnnouncementBuilder.build(
+            at(2026, 12, 3, 19, 0),
+            occurrences,
+            templates,
+            EnglishLanguagePack
+        )
+
+        assertTrue(text.contains("There are no more appointments today."))
+        assertTrue(text.contains("Tomorrow at eight o'clock in the morning breakfast with the nurse."))
+    }
+
+    @Test
+    fun `english evening skips tomorrows daily occurrence`() {
         val daily = Appointment(
             start = LocalDateTime.of(2026, 12, 1, 8, 0),
             title = "breakfast",
@@ -90,7 +122,8 @@ class EnglishAnnouncementTest {
         )
 
         assertTrue(text.contains("There are no more appointments today."))
-        assertTrue(text.contains("Tomorrow at eight o'clock in the morning breakfast."))
+        assertFalse(text, text.contains("breakfast"))
+        assertFalse(text, text.contains("Tomorrow at"))
     }
 
     @Test

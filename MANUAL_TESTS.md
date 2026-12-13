@@ -205,6 +205,11 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       without a relaunch.
 - [ ] After 18:00 with nothing left today, the evening calendar is shown, even
       when tomorrow has an appointment.
+- [ ] After 18:00 with only a daily appointment tomorrow (e.g. breakfast), the
+      tap says only “Heute ist kein weiterer Termin.”, with no tomorrow sentence.
+- [ ] After 18:00 with a daily breakfast at 8:00 and a weekly or one-time
+      appointment at 14:00 tomorrow, the tap announces the 14:00 one and skips
+      breakfast.
 - [ ] At 19:00, add an appointment later that evening; its picture is shown
       instead of the evening calendar.
 - [ ] Wait past midnight: the evening calendar is replaced by the default

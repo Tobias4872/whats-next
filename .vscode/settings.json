@@ -1,0 +1,31 @@
+{
+  // The Gradle build targets Java 17; keep the language server in step.
+  "kotlin.compiler.jvm.target": "17",
+
+  // The fwcd default watcher misses the Kotlin DSL build files, so a build
+  // script change would not trigger a Gradle re-import.
+  "kotlin.languageServer.watchFiles": [
+    "**/*.kt",
+    "**/*.kts",
+    "**/*.java",
+    "**/pom.xml",
+    "**/build.gradle",
+    "**/build.gradle.kts",
+    "**/settings.gradle",
+    "**/settings.gradle.kts"
+  ],
+
+  // Do not index Gradle outputs.
+  "files.watcherExclude": {
+    "**/build/**": true,
+    "**/.gradle/**": true
+  },
+  "search.exclude": {
+    "**/build": true,
+    "**/.gradle": true
+  },
+
+  // Machine-specific: the JDK 17 used for the Gradle import. Uncomment and use
+  // the path for the machine running VS Code
+  "kotlin.java.home": "/usr/lib/jvm/java-17-openjdk-amd64"
+}
