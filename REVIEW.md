@@ -159,16 +159,13 @@ Status legend:
 
 ## Spec
 
-### Resolved
+### MUST FIX
 
 - **RESOLVED** — **Day press cue is uniform (was MUST FIX).** Decision: "lighter
   on press". `colors.xml:27-31` states that the pressed frame is a lighter shade
   by day and at night; `PaletteContrastTest.kt:69-76` asserts the direction for
   every picture; `calendar` and `cake_and_coffee` both comply. Verified
   independently of the test by reading the palette values.
-
-### MUST FIX
-
 - **RESOLVED** — **A failed save discarded the caregiver's draft.**
   `AdminActivity` had `AppointmentWriteException` keeping the editor open, but a
   plain `IllegalStateException` called `dialog.dismiss()` and `refresh()`, which
