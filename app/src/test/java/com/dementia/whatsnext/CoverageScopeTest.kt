@@ -29,7 +29,6 @@ class CoverageScopeTest {
      * unexplained entry is how the allowlist rots again.
      */
     private val notCovered = mapOf(
-        "AnalogClock.kt" to "no production caller; only its own test uses it",
         "AppTime.kt" to "the app's clock; production always reads the system clock"
     )
 

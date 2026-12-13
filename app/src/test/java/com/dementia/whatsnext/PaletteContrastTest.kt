@@ -83,12 +83,6 @@ class PaletteContrastTest {
         assertContrast("warning", "day_background", 4.5)
     }
 
-    @Test
-    fun `the caregiver back button stays readable`() {
-        assertContrast("accent", "day_background", 4.5)
-        assertContrast("accent", "back_button_pressed_fill", 4.5)
-    }
-
     private fun assertContrast(foreground: String, background: String, atLeast: Double) {
         val ratio = contrast(foreground, background)
         assertTrue(

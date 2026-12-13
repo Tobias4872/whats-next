@@ -191,7 +191,15 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   voice; `AdminActivity` edits and previews, `TtsController` applies.
 - `AdminActivity`: caregiver settings page with separate `Termine` and
   `Gesprochener Text` subpages; 3 s top-left long-press; handles common
-  configuration changes without recreating.
+  configuration changes without recreating. It is a navigator and adapter; the
+  view code lives in `AdminWidgets` (shared styling and dialog scaffolding),
+  `AdminSettingsDialogs` (language, voice, display, night-window picker),
+  `AppointmentEditor` (add/edit, validation, past warning),
+  `ButtonImageDialog` + `PicturePicker` + `PicturePickerLauncher` (default
+  picture, shared spinner, document-picker round trip), and
+  `PlaceholderPickerDialog` + `SpokenPreview` (shared by the spoken-text page and
+  the editor). `PictureChoices` is the pure entry/selection rule both picture
+  pickers use.
 - `KioskCoordinator` + `KioskPolicy`: pure enable/disable ordering and durability;
   `AndroidKioskPolicy` is the DevicePolicyManager/Activity adapter.
 - `KioskController`: facade for device-owner kiosk state.
@@ -202,8 +210,10 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 
 ## UI tests (JVM, Robolectric)
 
-`MainActivityUiTest`, `LanguagePickerUiTest` and `TtsControllerTest` run under
-Robolectric as part of `./gradlew test`; no emulator is involved.
+`MainActivityUiTest`, `LanguagePickerUiTest`, `LanguageChangeUiTest`,
+`SystemLanguageTest`, `AdminAppointmentsUiTest` and `TtsControllerTest` run
+under Robolectric as part of `./gradlew test`; no emulator is involved.
+`PatientScreenUiTest` is their abstract fixture and is not a test itself.
 
 - Activity/UI tests are named `*UiTest` so they stay distinguishable from the
   pure JVM tests without a separate package. `./gradlew testDebugUnitTest
@@ -215,6 +225,12 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   paragraph, and the requested TTS locale follow that choice, and a restart does
   not show the picker again. The English branch runs with a German device
   language so the assertion can only pass if the stored choice drove the wrap.
+- `LanguageChangeUiTest` covers LANG-2: changing the stored choice later keeps
+  custom sentences, switches untouched defaults, and recreates the caregiver
+  activity in the new language.
+- `AdminAppointmentsUiTest` covers the extracted editor's wiring: opening it
+  from the `Termine` page, the required title, saving, and cancelling back to the
+  stored list.
 - `installTouchHandler` timestamps with `SystemClock.elapsedRealtime()`, not
   `MotionEvent.eventTime`. Advance `ShadowSystemClock` between DOWN and UP; a
   fabricated event time does nothing.
@@ -320,7 +336,7 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   rows (bold label, muted current value, chevron), at least 72 dp high, not a
   column of filled buttons. Use the `space_*` dimens for the caregiver screen
   and keep the filled accent style for actions that open a dialog or switch
-  page; secondary actions use the outlined style.
+  page.
 - **Dialogs share a header.** Build app dialogs with
   `DividerAlertDialogBuilder`, not `AlertDialog.Builder`, so every title is
   followed by a 1 dp `day_divider` before the content. Platform date and time

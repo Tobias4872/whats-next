@@ -21,8 +21,6 @@
     <color name="delete_pressed">#8C1D18</color>
     <!-- Validation text on the caregiver screen; same red as delete. -->
     <color name="warning">#B3261E</color>
-    <!-- Quiet outlined back control, distinct from the filled action buttons. -->
-    <color name="back_button_pressed_fill">#D9E7E0</color>
 
     <!--
         Per-image square frame. The frame marks the picture as the signpost and

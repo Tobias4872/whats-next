@@ -1,9 +1,6 @@
 package com.dementia.whatsnext
 
-import android.app.Activity
 import android.app.AlertDialog
-import android.view.View
-import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -46,7 +43,7 @@ class LanguageChangeUiTest : PatientScreenUiTest() {
             idleMainLooper()
 
             scenario.onActivity { activity ->
-                val languageRow = settingsRow(activity, "Sprache")
+                val languageRow = requireNotNull(activity.viewByDescription("Sprache"))
                 assertEquals("Sprache, Deutsch", languageRow.contentDescription.toString())
                 languageRow.performClick()
             }
@@ -72,7 +69,8 @@ class LanguageChangeUiTest : PatientScreenUiTest() {
                 assertEquals("Language", activity.getString(R.string.settings_language))
                 assertEquals(
                     "Language, English",
-                    settingsRow(activity, "Language").contentDescription.toString()
+                    requireNotNull(activity.viewByDescription("Language"))
+                        .contentDescription.toString()
                 )
             }
         }
@@ -88,24 +86,5 @@ class LanguageChangeUiTest : PatientScreenUiTest() {
                 assertPatientScreenLanguage(activity, expectedEnglishAfterChange)
             }
         }
-    }
-
-    /** Settings rows are programmatic, so find them by their content description. */
-    private fun settingsRow(activity: Activity, label: String): View {
-        val content = activity.findViewById<ViewGroup>(android.R.id.content)
-        return requireNotNull(findByDescription(content, label)) {
-            "no settings row '$label'"
-        }
-    }
-
-    private fun findByDescription(view: View, label: String): View? {
-        val description = view.contentDescription?.toString()
-        if (description == label || description?.startsWith("$label, ") == true) return view
-        if (view is ViewGroup) {
-            for (index in 0 until view.childCount) {
-                findByDescription(view.getChildAt(index), label)?.let { return it }
-            }
-        }
-        return null
     }
 }

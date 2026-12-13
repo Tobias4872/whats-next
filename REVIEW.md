@@ -10,13 +10,14 @@ There is no `docs/agents/issue-tracker.md` or formal spec, so the Spec axis uses
 I could not run the tests at first: `java` was not on `PATH`, and the
 documented `/home/node/.toolchain` contains only `sdk/`. A JDK 17 does exist at
 `/home/node/jdk17` (not the path `AGENTS.md:19-21` documents), so this pass **did**
-run the suite: all 341 JVM tests, plus `testCoverage`. Findings below are
+run the suite: all 350 JVM tests, plus `testCoverage`. Findings below are
 therefore reproduced, not inferred — except where an item is explicitly marked as
 read-only (the device-only checks in `MANUAL_TESTS.md` still need the tablet).
 
 Because `AGENTS.md` and `AdminActivity.kt` both changed since the first pass,
-line numbers in the first revision had drifted. All anchors here are against
-`e114820`.
+line numbers in the first revision had drifted. Anchors were against `e114820`;
+the `AdminActivity` extraction moved view code into new files, so open findings in
+that area now name the new files instead of stale line numbers.
 
 Status legend:
 
@@ -47,7 +48,7 @@ Status legend:
   lambdas, and the Robolectric-only adapters — the rule is now enforced by a new
   `CoverageScopeTest`: a source file that does not `import android.` must have
   every type it declares (plus its `Kt` class for top-level functions) in the
-  allowlist, with two reasons attached for `AnalogClock.kt` and `AppTime.kt`. The
+  allowlist, with one reason attached for `AppTime.kt`. The
   guard fails on the pre-fix tree for 5 files / 7 types and passes now; it skips
   `AppointmentStore.kt`, which imports `Context`, so that entry stays by hand.
 
@@ -65,30 +66,32 @@ Status legend:
   null test lands in the caller. They now go through a documented
   `storedAppointment` helper that calls `Objects.requireNonNull`, which keeps the
   message and produces no branch. `AGENTS.md` records the rule so the pattern is
-  not "simplified" back. Report: **100 % — 1,347 lines, 699 branches, 0 missed**.
+  not "simplified" back. Report after the `PictureChoices` extraction:
+  **100 % — 1,369 lines, 711 branches, 0 missed**.
 
 ### MEDIUM
 
-- **OPEN** — **`AdminActivity` is a 2,391-line god activity.** It owns three
-  screens, breadcrumbs, styling, all dialogs, persistence orchestration, picture
-  import, and a 372-line appointment editor
-  (`AdminActivity.kt:1930-2302`). Five copies of
-  `setPadding(dp(24), dp(8), dp(24), dp(8))` remain at `:1032, 1184, 1321, 1833,
-  1941`; two near-identical local `row()` helpers remain at `:1324` and `:1961`.
-  It grew by 154 lines since the first pass, and the image-import commit added a
-  new ~70-line duplicated block (see the picture-picker NIT below). This is
-  Divergent Change plus Duplicated Code. `AGENTS.md:192-194` asks activities to
-  stay thin adapters; extract the dialog scaffolding, the picture picker, and the
-  appointment editor.
-- **OPEN (narrowed)** — **The caregiver spacing grid is only partly followed.**
-  `AGENTS.md:314` asks for the `space_*` dimens. The settings page and the
-  breadcrumb do use them (`:315, 362, 379-380, 476-499, 556-559`). The dialogs do
-  not: the five repeated `24/8` paddings above, plus the label and row spacing
-  inside them (`:1057, 1071, 1199, 1207, 1372, 1395, 1551, 1692, 1948, 2329`)
-  and the thumbnail margin at `:2092`, are all raw `dp(...)`. A
-  `dialogContent()` helper that returns a `space_l`/`space_s`-padded
-  `LinearLayout`, and a `space_*` pass over the dialog bodies, fixes this
-  consistently.
+- **RESOLVED** — **`AdminActivity` was a 2,427-line god activity.** It owned
+  three screens, breadcrumbs, styling, every dialog, persistence orchestration,
+  picture import, and a 388-line appointment editor. Extracted along the review's
+  lines: `AdminWidgets` (shared styling and the
+  `dialogContent()`/`dialogLabel()`/`dialogRow()` scaffolding),
+  `AdminSettingsDialogs` (language, voice, display, quarter-hour picker),
+  `AppointmentEditor` (the add/edit dialog and its failure arms),
+  `ButtonImageDialog` + `PicturePicker` + `PicturePickerLauncher` (default
+  picture, shared spinner, document-picker round trip),
+  `PlaceholderPickerDialog` + `SpokenPreview`, and the pure `PictureChoices`.
+  `AdminActivity` is now 1,123 lines: navigation, the three page builders, the
+  TTS lifecycle, list rendering, delete/exceptions/reset, and the summaries.
+  Behaviour is unchanged and the draft-preservation invariant is intact; the new
+  `AdminAppointmentsUiTest` pins the editor wiring.
+- **RESOLVED** — **The caregiver spacing grid is now followed in the dialogs
+  too.** Every dialog body goes through `dialogContent()`
+  (`space_l`/`space_s`), and labels/rows use `dialogLabel()`/`dialogRow()` with
+  `space_*`. Raw `dp()` remains only for sizes that are not spacing: the 220 dp
+  preview, 72 dp thumbnail, 26 dp icon, 18 dp badge, 48 dp touch height, 1 dp
+  rules, and 12 dp corner radii. The five repeated 24/8 paddings and both local
+  `row()` helpers are gone.
 - **OPEN (latent)** — **`PaletteContrastTest` keeps a hardcoded picture list.**
   `PaletteContrastTest.kt:49-61` lists 11 pictures by hand. The list is
   *currently complete* (nine bundled plus `night_calendar` and `custom_picture`),
@@ -105,19 +108,16 @@ Status legend:
 
 - **RESOLVED** — **Dead `outlineButton`,** deleted in `e114820`. See the new item
   below, because the doc sentence it served is still there.
-- **OPEN** — **Dead code: `AnalogClock`.** `AnalogClock.kt` has no production
-  caller; only `AnalogClockTest` uses it, and it is absent from the `testCoverage`
-  allowlist. Nothing in `ClockView` draws an analog face. Delete the unit and its
-  test, or wire it into the screen.
-- **OPEN** — **Unused permission.** `AndroidManifest.xml:5` requests
+- **RESOLVED** — **Dead code: `AnalogClock`.** `AnalogClock.kt` had no production
+  caller; only `AnalogClockTest` used it, and nothing draws an analog face. The
+  unit, its test, and its `CoverageScopeTest.notCovered` entry are deleted.
+- **RESOLVED** — **Unused permission.** `AndroidManifest.xml` requested
   `MODIFY_AUDIO_SETTINGS`; `src/main` only reads `getStreamVolume` and
-  `isStreamMute` (`TtsController.kt:338-339`), which need no permission. Remove
-  it.
-- **OPEN (three more)** — **Hardcoded UI strings.** `AdminActivity.kt:388`
-  (`"›"`), `:984` (`"${voice.name} — $country"`), `:1104` and `:1111`
-  (`"${…} %"`), `:1554` (`":"`), `:2330`
-  (`contentDescription = "$name, $example"`). Move them to `strings.xml` with
-  format arguments.
+  `isStreamMute` (`TtsController.kt:338-339`), which need no permission. Removed.
+- **OPEN** — **Hardcoded UI strings.** `AdminActivity.kt` (`"›"`),
+  `AdminSettingsDialogs.kt` (`"${voice.name} — $country"`, `"${…} %"`, `":"`),
+  and `PlaceholderPickerDialog.kt` (`contentDescription = "$name, $example"`).
+  Move them to `strings.xml` with format arguments.
 - **OPEN** — **Duplicated storage scaffolding.** `PREFS = "whatsnext"` appears
   seven times (`AppointmentPersistence.kt:32`, `KioskController.kt:22`,
   `AppLanguage.kt:29`, `SpokenTemplates.kt:92`, `ButtonImageStore.kt:16`,
@@ -127,35 +127,33 @@ Status legend:
   `ButtonImageStore.kt:22-46`, `SpokenTemplates.kt:139-175`,
   `AppLanguage.kt:38-46`). A shared durable-write helper would make the
   "persist with `commit()`, restore on failure" invariant harder to get wrong.
-- **OPEN (worse)** — **Stale test inventory.** `README.md:88-93` and
-  `AGENTS.md:198` name three Robolectric tests. The real set is
-  `MainActivityUiTest`, `LanguagePickerUiTest`, `LanguageChangeUiTest`,
-  `TtsControllerTest`, plus `SystemLanguageTest`. Note also that
-  `PatientScreenUiTest` is only an abstract fixture that happens to carry the
-  `*UiTest` name, so a `--tests "*UiTest"` run reports it as an empty class.
-  Update both documents together.
-- **NEW (NIT)** — **The picture picker is now duplicated too.** The spinner,
-  thumbnail, and add-photo wiring exists twice — `showButtonImageDialog`
-  (`AdminActivity.kt:1216-1277`) and the appointment editor (`:2085-2157`) — with
-  the same rebuild/preview/pick logic. The appointment copy also initialises
-  `imageIds`/`imageLabels` at `:2080-2082` only to overwrite them at
-  `:2107-2110`. This is the strongest case yet for extracting one
-  `picturePicker(...)` component (see the god-activity item).
+- **RESOLVED** — **Stale test inventory.** `README.md` and `AGENTS.md` now name
+  the real Robolectric set, including `LanguageChangeUiTest`,
+  `SystemLanguageTest`, and the new `AdminAppointmentsUiTest`, and `AGENTS.md`
+  records that `PatientScreenUiTest` is the abstract fixture rather than a test.
+- **RESOLVED** — **The picture picker was duplicated too.** Both sites use
+  `PicturePicker`, and the entry/selection rule (bundled order, one optional
+  caregiver photo, the appointment's "standard" entry, no duplicated bundled id,
+  fallback to the first entry) is the pure `PictureChoices`, covered by
+  `PictureChoicesTest`. The appointment copy's throwaway
+  `imageIds`/`imageLabels` initialisation is gone.
 - **NEW (NIT)** — **Two unrelated failures share one exception type.**
   `AppointmentWriteException` is an `IllegalStateException`
   (`AppointmentStore.kt:22`), and `AppointmentMutations.requireSuccess()` throws a
   plain `IllegalStateException` for a *rejected* mutation (`:230`). Every
-  `catch (e: IllegalStateException)` in `AdminActivity` (`:1809, 1870, 1913,
-  2225`) therefore reports "stored data unreadable" even when the cause is a
-  rejection. It is only correct today because the subclass is always caught
-  first — an ordering trap in four places. A distinct `AppointmentRejectedException`
-  removes it.
-- **NEW (NIT)** — **`AGENTS.md:316` still requires the outlined secondary style,
-  but nothing implements it.** The only button helpers left are `button()`
-  (filled accent, `:881`) and `dangerButton()` (`:885`); `outlineButton` was
-  deleted with its only comment describing it as "secondary action: outlined like
-  the back control". Either restore the style for a real secondary action or drop
-  the sentence.
+  `catch (e: IllegalStateException)` in `AppointmentEditor` and `AdminActivity`
+  (delete and exception removal) therefore reports "stored data unreadable" even
+  when the cause is a rejection. It is only correct today because the subclass is
+  always caught first — an ordering trap in four places. A distinct
+  `AppointmentRejectedException` removes it.
+- **RESOLVED (NIT)** — **`AGENTS.md` required the outlined secondary style, but
+  nothing implemented it.** The only button helpers left are
+  `AdminWidgets.button()` (filled accent) and `dangerButton()`; `outlineButton`
+  was deleted with its only comment describing it as "secondary action: outlined
+  like the back control". The sentence is dropped from `AGENTS.md`, and the
+  orphaned `drawable/back_button_background.xml` plus its
+  `back_button_pressed_fill` colour and `PaletteContrastTest` assertion are
+  deleted.
 
 ## Spec
 
@@ -263,18 +261,21 @@ Recorded so a later pass does not re-litigate them:
 
 ## Summary
 
-**Standards:** 13 findings — 1 MUST FIX (resolved), 3 MEDIUM, 9 NIT; 11 still
-open. Three are new: picture-picker duplication, the shared
-`IllegalStateException` catch, and the unbacked "outlined secondary action"
-sentence. Two are resolved: unused `outlineButton`, and the `testCoverage`
-allowlist (guard test in place, report honest at 0 missed lines).
+**Standards:** 13 findings — 1 MUST FIX (resolved), 3 MEDIUM, 9 NIT; 4 still
+open. Three are new: picture-picker duplication and the unbacked "outlined
+secondary action" sentence (both resolved), and the shared `IllegalStateException`
+catch. Nine are resolved: the `testCoverage` allowlist (guard test in place,
+report honest at 0 missed lines), the god activity and its spacing grid, unused
+`outlineButton`, the stale test inventory, the duplicated picture picker, dead
+`AnalogClock`, the unused `MODIFY_AUDIO_SETTINGS` permission, and the outlined
+style requirement (sentence plus orphaned drawable/colour).
 
-**Spec:** 9 findings — 1 MUST FIX (resolved), 3 MEDIUM, 4 NIT; 7 still open. One
+**Spec:** 9 findings — 2 MUST FIX (resolved), 3 MEDIUM, 4 NIT; 7 still open. One
 is new: the backup rules do not cover the imported photos the docs now promise to
 exclude. Two are resolved: the inverted day press cue, and the draft discarded on
 a save that cannot succeed.
 
-Across both axes: 22 findings, 18 open, 4 resolved, 4 new. **Both MUST FIX items
+Across both axes: 22 findings, 11 open, 11 resolved, 4 new. **Both MUST FIX items
 are done.** No fix dropped a finding: the coverage allowlist gained a guard test
 and the honest 100 %, and the draft-loss fix split an exception type rather than
 deleting the branch.
@@ -285,5 +286,4 @@ derive its picture set from `colors.xml`, not from `ButtonImageCatalog`, and the
 caregiver-chosen ids.
 
 Suggested order: the backup rule files (two lines, and the doc already promises
-it), then the `AdminActivity` extraction, then the TTS setup dialog on the
-caregiver screen.
+it), then the TTS setup dialog on the caregiver screen.
