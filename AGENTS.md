@@ -106,10 +106,17 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Coverage is local-JVM coverage only. Gradle forbids `:` in task names, so the
 tasks are `testCoverage` and `testDebug`. `testCoverage` covers the pure core
-logic and the extracted policy/coordinator units; its HTML report is at
-`app/build/reports/jacoco/testCoverage/html/index.html`. `testDebug` covers all
-classes loaded by JVM tests, including the Robolectric activity tests; services
-and receivers remain uncovered because there is no device test run. The
+logic and the extracted policy/coordinator units; a unit belongs there when its
+source file does not `import android.`, and `CoverageScopeTest` fails when such a
+unit is missing from the allowlist, so a new pure unit cannot be forgotten. Its
+HTML report is at
+`app/build/reports/jacoco/testCoverage/html/index.html`. An invariant that no
+test can violate must not use an inlined `checkNotNull` or `requireNotNull`: the
+null test becomes a branch in the caller that can never be taken.
+`AppointmentStore` uses `Objects.requireNonNull` through a small documented helper
+for exactly that case, so the report stays at 100 % lines and branches. `testDebug`
+covers all classes loaded by JVM tests, including the Robolectric activity tests;
+services and receivers remain uncovered because there is no device test run. The
 all-classes HTML report is at
 `app/build/reports/jacoco/testDebug/html/index.html`.
 

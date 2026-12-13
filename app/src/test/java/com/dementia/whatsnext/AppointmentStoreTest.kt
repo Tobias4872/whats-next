@@ -140,6 +140,20 @@ class AppointmentStoreTest {
     }
 
     @Test
+    fun `a write failure on empty storage leaves nothing stored`() {
+        val fake = FakePersistence(failWrites = true)
+        val store = AppointmentStore(fake)
+
+        assertThrows(AppointmentWriteException::class.java) {
+            store.add(once())
+        }
+
+        // Nothing was stored before, so the restore has nothing to put back.
+        assertEquals(null, fake.raw)
+        assertEquals(AppointmentLoadResult.Empty, store.load())
+    }
+
+    @Test
     fun `clear failure restores previous data and throws`() {
         val fake = FakePersistence(raw = "not json", failClears = true)
         val store = AppointmentStore(fake)
@@ -170,11 +184,13 @@ class AppointmentStoreTest {
         store.add(once(title = "B"))
 
         assertEquals("A", store.find(first.id)?.title)
+        assertEquals(null, store.find(999L))
     }
 
     @Test
-    fun `find returns null for an unknown id`() {
+    fun `find returns null for an unknown id or unreadable data`() {
         assertEquals(null, AppointmentStore(FakePersistence()).find(42L))
+        assertEquals(null, AppointmentStore(FakePersistence(raw = "not json")).find(42L))
     }
 
     @Test

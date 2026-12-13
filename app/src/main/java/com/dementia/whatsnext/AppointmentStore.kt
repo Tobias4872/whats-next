@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Objects
 
 private const val TAG = "WhatsNext"
 
@@ -96,6 +97,23 @@ internal fun parseStoredAppointments(raw: String?): AppointmentLoadResult {
 }
 
 /**
+ * The stored appointment a change reported.
+ *
+ * `AppointmentMutation.Success.changed` is nullable because delete and exception
+ * changes have no single focus appointment; `add` and `update` always set it.
+ * This is deliberately `Objects.requireNonNull` and not `checkNotNull`: the
+ * latter is inlined, so its null test becomes a branch in this file that no test
+ * can ever take, while this form keeps the message and leaves the caller free of
+ * branches. The contract is unreachable by construction, so the thrown
+ * `NullPointerException` is a canary, not an error path.
+ */
+private fun storedAppointment(changed: Appointment?, operation: String): Appointment =
+    Objects.requireNonNull<Appointment>(
+        changed,
+        "$operation must return the stored appointment"
+    )
+
+/**
  * Local appointment storage. One JSON array in SharedPreferences, no network,
  * no database dependency. Good enough for a handful of appointments.
  *
@@ -131,7 +149,7 @@ class AppointmentStore internal constructor(
     fun add(appointment: Appointment): Appointment {
         val success = AppointmentMutations.add(loadForWrite(), appointment).requireSuccess()
         persist(success.appointments)
-        val stored = checkNotNull(success.changed) { "add must return the stored appointment" }
+        val stored = storedAppointment(success.changed, "add")
         Log.i(TAG, "Added appointment id=${stored.id} at ${stored.start} " +
             "(${stored.durationMinutes} min): ${stored.title}")
         return stored
@@ -144,7 +162,7 @@ class AppointmentStore internal constructor(
     fun update(appointment: Appointment): Appointment {
         val success = AppointmentMutations.update(loadForWrite(), appointment).requireSuccess()
         persist(success.appointments)
-        val stored = checkNotNull(success.changed) { "update must return the stored appointment" }
+        val stored = storedAppointment(success.changed, "update")
         Log.i(TAG, "Updated appointment id=${stored.id} at ${stored.start} " +
             "(${stored.durationMinutes} min): ${stored.title}")
         return stored

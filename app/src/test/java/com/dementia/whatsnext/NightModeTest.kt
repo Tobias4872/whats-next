@@ -46,11 +46,34 @@ class NightModeTest {
         assertFalse(window.contains(minutes(12)))
     }
 
+    /** A window that stays inside one day, e.g. the caregiver's 01:00-05:00. */
+    @Test
+    fun `a window that does not wrap has a normal range`() {
+        val window = NightWindow.of(minutes(1), minutes(5))!!
+
+        assertTrue(window.contains(minutes(1)))
+        assertTrue(window.contains(minutes(3)))
+        assertTrue(window.contains(minutes(4, 59)))
+        assertFalse(window.contains(minutes(0, 59)))
+        assertFalse(window.contains(minutes(5)))
+    }
+
+    /** Only reachable when a window is built directly; [NightWindow.of] rejects it. */
+    @Test
+    fun `a directly built empty window never contains the clock`() {
+        val empty = NightWindow(minutes(3), minutes(3))
+
+        assertFalse(empty.contains(minutes(3)))
+        assertFalse(empty.contains(minutes(12)))
+    }
+
     @Test
     fun `an empty or out of range window is rejected`() {
         assertNull(NightWindow.of(minutes(22), minutes(22)))
         assertNull(NightWindow.of(-15, minutes(7)))
+        assertNull(NightWindow.of(NightWindow.MINUTES_PER_DAY, minutes(7)))
         assertNull(NightWindow.of(minutes(22), NightWindow.MINUTES_PER_DAY))
+        assertNull(NightWindow.of(minutes(22), -15))
     }
 
     /** A hand-edited value still has to produce a working clock. */

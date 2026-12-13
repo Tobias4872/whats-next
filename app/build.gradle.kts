@@ -109,7 +109,15 @@ val testCoverage by tasks.registering(JacocoReport::class) {
     sourceDirectories.setFrom(files("src/main/java"))
     classDirectories.setFrom(
         debugClassDirectories.matching {
+            // A unit whose source file does not `import android.` belongs in this
+            // list: it is pure logic that a JVM test can cover. `CoverageScopeTest`
+            // fails when one is missing, so a new pure unit cannot be forgotten
+            // here. `DisplaySettings.class` is deliberately exact: the `*` form
+            // would also pull in the `DisplaySettingsStore` adapter.
             include(
+                "com/dementia/whatsnext/AdminBreadcrumb*.class",
+                "com/dementia/whatsnext/AdminCrumb.class",
+                "com/dementia/whatsnext/AdminPage.class",
                 "com/dementia/whatsnext/AdminScreenState*.class",
                 "com/dementia/whatsnext/AnnouncementBuilder*.class",
                 "com/dementia/whatsnext/AnnouncementComposer*.class",
@@ -122,12 +130,15 @@ val testCoverage by tasks.registering(JacocoReport::class) {
                 "com/dementia/whatsnext/Appointment.class",
                 "com/dementia/whatsnext/AppointmentDefaults*.class",
                 "com/dementia/whatsnext/AppointmentJson*.class",
+                "com/dementia/whatsnext/AppointmentKt*.class",
                 "com/dementia/whatsnext/AppointmentLabels*.class",
                 "com/dementia/whatsnext/AppointmentListOrder*.class",
                 "com/dementia/whatsnext/AppointmentLoadResult*.class",
                 "com/dementia/whatsnext/AppointmentMutation*.class",
                 "com/dementia/whatsnext/AppointmentSchedule*.class",
+                "com/dementia/whatsnext/AppointmentStore.class",
                 "com/dementia/whatsnext/AppointmentStoreKt*.class",
+                "com/dementia/whatsnext/AppointmentSummary*.class",
                 "com/dementia/whatsnext/AppointmentTitle*.class",
                 "com/dementia/whatsnext/AppointmentValidation*.class",
                 "com/dementia/whatsnext/AppointmentWhen*.class",
@@ -141,6 +152,7 @@ val testCoverage by tasks.registering(JacocoReport::class) {
                 "com/dementia/whatsnext/ClockGeometry*.class",
                 "com/dementia/whatsnext/ClockLayout*.class",
                 "com/dementia/whatsnext/ClockText*.class",
+                "com/dementia/whatsnext/DisplaySettings.class",
                 "com/dementia/whatsnext/DurationChoices*.class",
                 "com/dementia/whatsnext/EnglishLanguagePack*.class",
                 "com/dementia/whatsnext/GermanLanguagePack*.class",
@@ -151,8 +163,10 @@ val testCoverage by tasks.registering(JacocoReport::class) {
                 "com/dementia/whatsnext/LanguagePack*.class",
                 "com/dementia/whatsnext/MutationError*.class",
                 "com/dementia/whatsnext/NightMode*.class",
+                "com/dementia/whatsnext/NightWindow*.class",
                 "com/dementia/whatsnext/PlannedAppointment*.class",
                 "com/dementia/whatsnext/Recurrence*.class",
+                "com/dementia/whatsnext/ScreenVisualPolicy*.class",
                 "com/dementia/whatsnext/SpeechSettings.class",
                 "com/dementia/whatsnext/SpeechSettings$*.class",
                 "com/dementia/whatsnext/SpeechText*.class",
