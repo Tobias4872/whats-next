@@ -194,8 +194,7 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Step back or squint until the clock text stops being readable; the frame
       is still distinguishable from the background.
 - [ ] Hold a finger down anywhere on the screen: the picture and frame shrink
-      slightly, and by day the frame darkens.
-- [ ] At 22:00 the same press brightens the frame instead.
+      slightly, and the frame turns a lighter shade, by day and at night.
 - [ ] Let go: the picture returns to rest and the announcement starts.
 - [ ] With no relevant appointment the default calendar picture is shown, with
       no text under it.
@@ -320,8 +319,9 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 ### ADMIN-7 — Default picture and per-appointment picture
 - [ ] The “Standardbild” row shows `Kalender`.
 - [ ] Tap the “Standardbild” row; the dialog lists the bundled pictures (“Kalender”,
-      “Frühstück”, “Mittagessen”, “Abendessen”, “Lesen”, “Singen”, “Fußpflege”,
-      “Friseur”) and shows a preview for the selected picture.
+      “Frühstück”, “Mittagessen”, “Abendessen”, “Kaffee und Kuchen”, “Lesen”,
+      “Singen”, “Fußpflege”, “Friseur”) and shows a preview for the selected
+      picture.
 - [ ] Save “Lesen”; return to the clock. With no relevant appointment the
       right-hand square shows the reading picture, with no text under it.
 - [ ] Transparent areas of the image show the page background in both day and

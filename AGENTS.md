@@ -316,8 +316,9 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   Do not hardcode hex in Kotlin. `PaletteContrastTest` enforces the floors:
   3:1 between the picture frame and the clock text and what is behind them,
   4.5:1 for every label, and a visible step between resting and pressed. Each
-  picture's frame has day and night colours; by day the pressed frame darkens,
-  at night it brightens.
+  picture's frame has day and night colours; the pressed frame is a visibly
+  lighter shade, by day and at night, and `PaletteContrastTest` asserts that
+  direction.
 - **The picture is a signpost, not the hit area.** The whole screen stays the tap
   target, so nothing in the touch path may consult the picture geometry. Frame
   and pressed scale are drawn from `ClockLayout`, and the frame stroke width

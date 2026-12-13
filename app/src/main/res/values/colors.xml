@@ -26,12 +26,12 @@
 
     <!--
         Per-image square frame. The frame marks the picture as the signpost and
-        carries the press cue: by day it darkens, at night it brightens, because
-        the page fill has no headroom in the dark. Transparent areas of the
-        artwork show the page background.
+        carries the press cue: the pressed frame is a lighter shade of the frame
+        colour, by day and at night. Transparent areas of the artwork show the
+        page background.
     -->
-    <color name="calendar_frame_day">#8A6A3F</color>
-    <color name="calendar_frame_day_pressed">#5F4525</color>
+    <color name="calendar_frame_day">#7E5F38</color>
+    <color name="calendar_frame_day_pressed">#A8825A</color>
     <color name="calendar_frame_night">#A8845A</color>
     <color name="calendar_frame_night_pressed">#F0C878</color>
 
@@ -49,6 +49,11 @@
     <color name="dinner_frame_day_pressed">#5A6FA8</color>
     <color name="dinner_frame_night">#8FA3D6</color>
     <color name="dinner_frame_night_pressed">#C9D6F2</color>
+
+    <color name="cake_and_coffee_frame_day">#8E2F3C</color>
+    <color name="cake_and_coffee_frame_day_pressed">#B5475A</color>
+    <color name="cake_and_coffee_frame_night">#D98C97</color>
+    <color name="cake_and_coffee_frame_night_pressed">#F0C3C8</color>
 
     <color name="footcare_frame_day">#2F6E6A</color>
     <color name="footcare_frame_day_pressed">#4A938D</color>

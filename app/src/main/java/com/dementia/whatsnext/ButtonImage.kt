@@ -61,6 +61,14 @@ object ButtonImageCatalog {
             nightFramePressedRes = R.color.dinner_frame_night_pressed
         ),
         ButtonImageChoice(
+            id = "cake_and_coffee",
+            resId = R.drawable.cake_and_coffee,
+            dayFrameRes = R.color.cake_and_coffee_frame_day,
+            dayFramePressedRes = R.color.cake_and_coffee_frame_day_pressed,
+            nightFrameRes = R.color.cake_and_coffee_frame_night,
+            nightFramePressedRes = R.color.cake_and_coffee_frame_night_pressed
+        ),
+        ButtonImageChoice(
             id = "reading",
             resId = R.drawable.reading,
             dayFrameRes = R.color.reading_frame_day,

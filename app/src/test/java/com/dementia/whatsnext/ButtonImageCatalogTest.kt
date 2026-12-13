@@ -34,6 +34,11 @@ class ButtonImageCatalogTest {
         assertEquals("Lunch", ButtonImageCatalog.labelFor("lunch", EnglishLanguagePack))
         assertEquals("Abendessen", ButtonImageCatalog.labelFor("dinner"))
         assertEquals("Dinner", ButtonImageCatalog.labelFor("dinner", EnglishLanguagePack))
+        assertEquals("Kaffee und Kuchen", ButtonImageCatalog.labelFor("cake_and_coffee"))
+        assertEquals(
+            "Coffee and cake",
+            ButtonImageCatalog.labelFor("cake_and_coffee", EnglishLanguagePack)
+        )
         assertEquals("Lesen", ButtonImageCatalog.labelFor("reading"))
         assertEquals("Reading", ButtonImageCatalog.labelFor("reading", EnglishLanguagePack))
         assertEquals("Singen", ButtonImageCatalog.labelFor("sing"))

@@ -51,6 +51,7 @@ class PaletteContrastTest {
             "breakfast",
             "lunch",
             "dinner",
+            "cake_and_coffee",
             "reading",
             "sing",
             "footcare",
@@ -64,6 +65,14 @@ class PaletteContrastTest {
             assertContrast("${picture}_frame_night_pressed", "night_background", 3.0)
             assertContrast("${picture}_frame_day_pressed", "${picture}_frame_day", 1.4)
             assertContrast("${picture}_frame_night_pressed", "${picture}_frame_night", 1.4)
+            assertTrue(
+                "$picture day press must lighten the frame",
+                luminance("${picture}_frame_day_pressed") > luminance("${picture}_frame_day")
+            )
+            assertTrue(
+                "$picture night press must brighten the frame",
+                luminance("${picture}_frame_night_pressed") > luminance("${picture}_frame_night")
+            )
         }
     }
 
@@ -86,6 +95,9 @@ class PaletteContrastTest {
             ratio >= atLeast
         )
     }
+
+    private fun luminance(name: String): Double =
+        (palette[name] ?: throw AssertionError("colors.xml has no colour named $name")).luminance()
 
     private fun contrast(first: String, second: String): Double {
         val a = palette[first] ?: throw AssertionError("colors.xml has no colour named $first")
