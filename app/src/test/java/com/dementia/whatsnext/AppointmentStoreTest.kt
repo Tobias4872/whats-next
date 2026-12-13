@@ -169,8 +169,13 @@ class AppointmentStoreTest {
         val fake = FakePersistence(raw = "not json")
         val store = AppointmentStore(fake)
 
-        assertThrows(IllegalStateException::class.java) {
+        // The dedicated type is what lets the editor keep the draft and offer
+        // the reset instead of treating this like a rejected change.
+        assertThrows(AppointmentUnreadableException::class.java) {
             store.add(once())
+        }
+        assertThrows(AppointmentUnreadableException::class.java) {
+            store.update(once(id = 1))
         }
 
         assertEquals(0, fake.writeCount)

@@ -169,15 +169,32 @@ Status legend:
 
 ### MUST FIX
 
-- **OPEN** — **A failed save can discard the caregiver's draft.**
-  `AdminActivity.kt:2225-2233`: `AppointmentWriteException` keeps the editor open,
-  but `IllegalStateException` logs, toasts, calls `dialog.dismiss()` and
-  `refresh()`. `AGENTS.md:255-259` says to keep the edit dialog open on failure.
-  The path is reachable: `AppointmentStore.loadForWrite()`
-  (`AppointmentStore.kt:195-197`) throws exactly that when the stored list is
-  unreadable. Remove `dialog.dismiss()`/`refresh()` from that branch; the
-  appointments page already offers the explicit reset through `showLoadError`
-  (`AdminActivity.kt:1762-1773`), so the caregiver is not stranded.
+- **RESOLVED** — **A failed save discarded the caregiver's draft.**
+  `AdminActivity` had `AppointmentWriteException` keeping the editor open, but a
+  plain `IllegalStateException` called `dialog.dismiss()` and `refresh()`, which
+  `AGENTS.md:255-259` forbids ("keep the edit dialog open for appointments"). It
+  also conflated two failures: `loadForWrite()` throwing because the stored data
+  is unreadable, and `requireSuccess()` throwing because a mutation was rejected.
+
+  Fixed by naming the first case: `AppointmentUnreadableException` is thrown from
+  `loadForWrite()` and still subclasses `IllegalStateException`, so the delete and
+  exception handlers are untouched. The editor now keeps the draft in every
+  failure arm — the reset offer for the unreadable case, `appointment_write_error`
+  for a rejection, and the existing retry toast for a failed write. `refresh()`
+  stayed explicit and now also runs on cancel, so the page cannot keep showing a
+  list that no longer matches storage and a photo imported into an abandoned
+  draft is collected.
+
+  Reachability, corrected from the earlier note in this review: the branch is
+  **defensive, not user-reachable**. `SharedPreferencesAppointmentPersistence`
+  holds the cached `SharedPreferences` instance, so an external edit of the XML is
+  invisible to a running process, and the only in-process writer always writes
+  valid JSON. When the stored list *is* unreadable at launch, `AdminScreenState`
+  disables "Neuer Termin" and the page shows the error plus the reset, so no
+  editor can be opened. There is therefore no manual test for this path; the
+  guard is the unit test that pins the new exception type. The fix is still worth
+  having — the invariant is explicit, and the same catch was also reporting
+  rejected mutations as "data unreadable".
 
 ### MEDIUM
 
@@ -255,19 +272,21 @@ open. Three are new: picture-picker duplication, the shared
 sentence. Two are resolved: unused `outlineButton`, and the `testCoverage`
 allowlist (guard test in place, report honest at 0 missed lines).
 
-**Spec:** 9 findings — 1 MUST FIX (draft lost on an unreadable-data save),
-3 MEDIUM, 4 NIT; 8 still open. One is new: the backup rules do not cover the
-imported photos the docs now promise to exclude. The inverted day press cue
-stays resolved.
+**Spec:** 9 findings — 1 MUST FIX (resolved), 3 MEDIUM, 4 NIT; 7 still open. One
+is new: the backup rules do not cover the imported photos the docs now promise to
+exclude. Two are resolved: the inverted day press cue, and the draft discarded on
+a save that cannot succeed.
 
-Across both axes: 22 findings, 19 open, 3 resolved, 4 new. One MUST FIX is done;
-the draft-loss fix is the remaining one and its plan is agreed.
+Across both axes: 22 findings, 18 open, 4 resolved, 4 new. **Both MUST FIX items
+are done.** No fix dropped a finding: the coverage allowlist gained a guard test
+and the honest 100 %, and the draft-loss fix split an exception type rather than
+deleting the branch.
 
 Two items need their *fix* corrected rather than dropped: the palette test should
 derive its picture set from `colors.xml`, not from `ButtonImageCatalog`, and the
 `night_calendar` item must keep resolution working while restricting only
 caregiver-chosen ids.
 
-Suggested order: the draft-loss branch (the last MUST FIX), the backup rule files
-(two lines, and the doc already promises it), then the `AdminActivity`
-extraction.
+Suggested order: the backup rule files (two lines, and the doc already promises
+it), then the `AdminActivity` extraction, then the TTS setup dialog on the
+caregiver screen.

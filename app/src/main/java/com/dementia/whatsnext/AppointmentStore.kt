@@ -23,6 +23,15 @@ sealed class AppointmentLoadResult {
 class AppointmentWriteException(message: String) : IllegalStateException(message)
 
 /**
+ * Thrown when a change is refused because the stored appointments cannot be
+ * read. Retrying cannot succeed: the caregiver has to reset the stored list
+ * first, so callers keep the draft and offer that reset instead of discarding
+ * the work. It stays an [IllegalStateException] so existing handlers are
+ * unaffected; a handler that needs to tell the two apart catches this first.
+ */
+class AppointmentUnreadableException(message: String) : IllegalStateException(message)
+
+/**
  * Pure JSON codec for the appointment list. Kept separate from
  * [AppointmentStore] so old/invalid payloads can be tested on the JVM.
  *
@@ -211,7 +220,9 @@ class AppointmentStore internal constructor(
             is AppointmentLoadResult.Success -> result.appointments
             AppointmentLoadResult.Empty -> emptyList()
             is AppointmentLoadResult.Failed ->
-                throw IllegalStateException("Stored appointments are unreadable: ${result.reason}")
+                throw AppointmentUnreadableException(
+                    "Stored appointments are unreadable: ${result.reason}"
+                )
         }
 
     private fun persist(items: List<Appointment>) {

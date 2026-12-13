@@ -1772,13 +1772,27 @@ class AdminActivity : Activity() {
         })
     }
 
-    private fun confirmResetCorrupt() {
+    /**
+     * Confirms dropping the unreadable stored list and does it.
+     *
+     * The list page resets in place, so its defaults are enough. The appointment
+     * editor calls this with its own title and an [afterClear] that closes it:
+     * the draft must survive a failed clear, so nothing happens there unless the
+     * reset actually succeeded.
+     */
+    private fun confirmResetCorrupt(
+        titleRes: Int = R.string.reset_appointments_title,
+        positiveRes: Int = R.string.delete,
+        afterClear: (() -> Unit)? = null
+    ) {
         DividerAlertDialogBuilder(this)
-            .setTitle(R.string.reset_appointments_title)
+            .setTitle(titleRes)
             .setMessage(R.string.reset_appointments_message)
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setPositiveButton(positiveRes) { _, _ ->
+                var cleared = false
                 try {
                     store.clear()
+                    cleared = true
                     Toast.makeText(this, getString(R.string.reset_done), Toast.LENGTH_SHORT).show()
                 } catch (e: AppointmentWriteException) {
                     Log.e(TAG, "Could not clear stored appointments", e)
@@ -1788,7 +1802,14 @@ class AdminActivity : Activity() {
                         Toast.LENGTH_LONG
                     ).show()
                 }
-                refresh()
+                if (cleared) {
+                    if (afterClear != null) afterClear() else refresh()
+                } else if (afterClear == null) {
+                    // List page: repaint so the caregiver sees the unchanged
+                    // state. The editor passes afterClear and keeps its draft by
+                    // simply doing nothing here.
+                    refresh()
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -2192,7 +2213,11 @@ class AdminActivity : Activity() {
             )
             .setView(ScrollView(this).apply { addView(layout) })
             .setPositiveButton(R.string.save, null)
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                // The draft is discarded, so repaint from storage; the refresh
+                // also collects a photo that was imported into it (ADMIN-10).
+                refresh()
+            }
             .create()
 
         fun saveAndDismiss(
@@ -2222,15 +2247,26 @@ class AdminActivity : Activity() {
                 refresh()
             } catch (e: AppointmentWriteException) {
                 showAppointmentWriteError(e)
+            } catch (e: AppointmentUnreadableException) {
+                // Retrying cannot succeed, but the draft is the caregiver's work:
+                // keep the editor open and offer the only way forward. Defensive
+                // in practice: SharedPreferences is cached in the process and an
+                // unreadable store disables the editor, so only a corrupted value
+                // reaches this.
+                Log.e(TAG, "Stored appointments are unreadable; keeping the draft", e)
+                toast(getString(R.string.appointment_unreadable_save))
+                confirmResetCorrupt(
+                    titleRes = R.string.appointments_unreadable_short,
+                    positiveRes = R.string.reset_appointments,
+                    afterClear = {
+                        dialog.dismiss()
+                        refresh()
+                    }
+                )
             } catch (e: IllegalStateException) {
-                Log.e(TAG, "Could not save appointment", e)
-                Toast.makeText(
-                    this,
-                    getString(R.string.appointment_unreadable_save),
-                    Toast.LENGTH_LONG
-                ).show()
-                dialog.dismiss()
-                refresh()
+                // A rejected mutation, not unreadable data: keep the draft and
+                // never offer to delete the stored list as a "fix".
+                showAppointmentWriteError(e)
             }
         }
 
