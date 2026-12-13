@@ -56,7 +56,8 @@ class PaletteContrastTest {
             "sing",
             "footcare",
             "hair_dresser",
-            "night_calendar"
+            "night_calendar",
+            "custom_picture"
         )
         pictures.forEach { picture ->
             assertContrast("${picture}_frame_day", "day_background", 3.0)

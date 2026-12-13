@@ -70,8 +70,11 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
    sentence has a plus icon to insert values such as `$when` or `$date` and a
    speaker icon to preview that sentence. “Sprache” changes the language.
    “Standardbild” picks the picture shown when no appointment has its own; each
-   appointment can pick a different bundled picture from a dropdown in its
-   editor.
+   appointment can pick a different picture from a dropdown in its editor, and
+   both the default and an appointment can also use a photo from the device
+   through the add-image icon next to the picture dropdown. Imported photos are
+   copied into the app's private storage and normalised to a square; they are
+   never linked to the original.
 
 ## Development
 

@@ -1,19 +1,30 @@
 package com.dementia.whatsnext
 
+import java.io.File
+
+/** Where a square picture comes from: a bundled asset or a caregiver's photo. */
+sealed interface PictureSource {
+    data class Bundled(val resId: Int) : PictureSource
+
+    /** A normalised photo in the app's private pictures directory. */
+    data class CachedFile(val file: File) : PictureSource
+}
+
 /**
- * Fixed set of bundled square images.
+ * A square picture the patient screen can draw.
  *
  * [ButtonImageCatalog.DEFAULT_ID] is always an entry: it is the picture shown
  * when no appointment (or an appointment without its own choice) is relevant.
  * The caregiver picks one default in the settings and one per appointment.
  *
- * Add new images by placing a square file in `res/drawable-nodpi/` and adding
- * one [ButtonImageChoice] below; the frame colours are required, because the
- * frame carries the day/night press cue.
+ * Bundled images are added by placing a square file in `res/drawable-nodpi/`
+ * and adding one [ButtonImageChoice] below; the frame colours are required,
+ * because the frame carries the day/night press cue. A caregiver photo reuses
+ * one shared frame set (see [ButtonImageCatalog.customChoice]).
  */
 data class ButtonImageChoice(
     val id: String,
-    val resId: Int,
+    val source: PictureSource,
     val dayFrameRes: Int,
     val dayFramePressedRes: Int,
     val nightFrameRes: Int,
@@ -30,7 +41,7 @@ object ButtonImageCatalog {
     val choices: List<ButtonImageChoice> = listOf(
         ButtonImageChoice(
             id = "calendar",
-            resId = R.drawable.calendar,
+            source = PictureSource.Bundled(R.drawable.calendar),
             dayFrameRes = R.color.calendar_frame_day,
             dayFramePressedRes = R.color.calendar_frame_day_pressed,
             nightFrameRes = R.color.calendar_frame_night,
@@ -38,7 +49,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "breakfast",
-            resId = R.drawable.breakfast,
+            source = PictureSource.Bundled(R.drawable.breakfast),
             dayFrameRes = R.color.breakfast_frame_day,
             dayFramePressedRes = R.color.breakfast_frame_day_pressed,
             nightFrameRes = R.color.breakfast_frame_night,
@@ -46,7 +57,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "lunch",
-            resId = R.drawable.lunch,
+            source = PictureSource.Bundled(R.drawable.lunch),
             dayFrameRes = R.color.lunch_frame_day,
             dayFramePressedRes = R.color.lunch_frame_day_pressed,
             nightFrameRes = R.color.lunch_frame_night,
@@ -54,7 +65,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "dinner",
-            resId = R.drawable.dinner,
+            source = PictureSource.Bundled(R.drawable.dinner),
             dayFrameRes = R.color.dinner_frame_day,
             dayFramePressedRes = R.color.dinner_frame_day_pressed,
             nightFrameRes = R.color.dinner_frame_night,
@@ -62,7 +73,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "cake_and_coffee",
-            resId = R.drawable.cake_and_coffee,
+            source = PictureSource.Bundled(R.drawable.cake_and_coffee),
             dayFrameRes = R.color.cake_and_coffee_frame_day,
             dayFramePressedRes = R.color.cake_and_coffee_frame_day_pressed,
             nightFrameRes = R.color.cake_and_coffee_frame_night,
@@ -70,7 +81,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "reading",
-            resId = R.drawable.reading,
+            source = PictureSource.Bundled(R.drawable.reading),
             dayFrameRes = R.color.reading_frame_day,
             dayFramePressedRes = R.color.reading_frame_day_pressed,
             nightFrameRes = R.color.reading_frame_night,
@@ -78,7 +89,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "sing",
-            resId = R.drawable.sing,
+            source = PictureSource.Bundled(R.drawable.sing),
             dayFrameRes = R.color.sing_frame_day,
             dayFramePressedRes = R.color.sing_frame_day_pressed,
             nightFrameRes = R.color.sing_frame_night,
@@ -86,7 +97,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "footcare",
-            resId = R.drawable.footcare,
+            source = PictureSource.Bundled(R.drawable.footcare),
             dayFrameRes = R.color.footcare_frame_day,
             dayFramePressedRes = R.color.footcare_frame_day_pressed,
             nightFrameRes = R.color.footcare_frame_night,
@@ -94,7 +105,7 @@ object ButtonImageCatalog {
         ),
         ButtonImageChoice(
             id = "hair_dresser",
-            resId = R.drawable.hair_dresser,
+            source = PictureSource.Bundled(R.drawable.hair_dresser),
             dayFrameRes = R.color.hair_dresser_frame_day,
             dayFramePressedRes = R.color.hair_dresser_frame_day_pressed,
             nightFrameRes = R.color.hair_dresser_frame_night,
@@ -109,24 +120,33 @@ object ButtonImageCatalog {
      */
     val nightChoice: ButtonImageChoice = ButtonImageChoice(
         id = NIGHT_ID,
-        resId = R.drawable.night_calendar,
+        source = PictureSource.Bundled(R.drawable.night_calendar),
         dayFrameRes = R.color.night_calendar_frame_day,
         dayFramePressedRes = R.color.night_calendar_frame_day_pressed,
         nightFrameRes = R.color.night_calendar_frame_night,
         nightFramePressedRes = R.color.night_calendar_frame_night_pressed
     )
 
+    /**
+     * A caregiver's imported photo. It shares one frame set: the frame is the
+     * app's cue, not the photo's, and colours derived from an arbitrary photo
+     * could not keep the contrast floors.
+     */
+    fun customChoice(file: File): ButtonImageChoice = ButtonImageChoice(
+        id = PictureId.custom(file.name),
+        source = PictureSource.CachedFile(file),
+        dayFrameRes = R.color.custom_picture_frame_day,
+        dayFramePressedRes = R.color.custom_picture_frame_day_pressed,
+        nightFrameRes = R.color.custom_picture_frame_night,
+        nightFramePressedRes = R.color.custom_picture_frame_night_pressed
+    )
+
     fun choiceFor(id: String?): ButtonImageChoice? =
         (choices + nightChoice).firstOrNull { it.id == id }
-
-    /** Unknown or missing ids fall back to the default picture. */
-    fun normalizedId(id: String?): String {
-        val choice = choiceFor(id) ?: return DEFAULT_ID
-        return choice.id
-    }
 
     fun labelFor(
         id: String?,
         pack: LanguagePack = GermanLanguagePack
-    ): String = pack.buttonImageLabel(normalizedId(id))
+    ): String =
+        pack.buttonImageLabel(PictureId.displayableOrNull(id) ?: DEFAULT_ID)
 }

@@ -5,9 +5,10 @@ import android.content.SharedPreferences
 import android.util.Log
 
 /**
- * Stores the selected bundled [ButtonImageChoice] id. Uses the same
- * `whatsnext` preferences as the other caregiver settings and commits
- * synchronously so a failed save cannot look successful.
+ * Stores the selected default picture: a bundled [ButtonImageChoice] id or a
+ * `custom:` caregiver photo id. Uses the same `whatsnext` preferences as the
+ * other caregiver settings and commits synchronously so a failed save cannot
+ * look successful.
  */
 internal object ButtonImageStore {
 
@@ -20,7 +21,8 @@ internal object ButtonImageStore {
             KEY_BUTTON_IMAGE_ID,
             ButtonImageCatalog.DEFAULT_ID
         )
-        val normalized = ButtonImageCatalog.normalizedId(stored)
+        val normalized = PictureId.displayableOrNull(stored)
+            ?: ButtonImageCatalog.DEFAULT_ID
         if (stored != normalized) {
             Log.w(TAG, "unknown button image '$stored', using '$normalized'")
         }
@@ -30,7 +32,7 @@ internal object ButtonImageStore {
     fun write(context: Context, imageId: String): Boolean {
         val prefs = prefs(context)
         val previous = read(context)
-        val clean = ButtonImageCatalog.normalizedId(imageId)
+        val clean = PictureId.displayableOrNull(imageId) ?: ButtonImageCatalog.DEFAULT_ID
         if (commit(prefs, clean)) {
             Log.i(TAG, "button image '$clean'")
             return true

@@ -225,4 +225,39 @@ class ScreenVisualPolicyTest {
 
         assertEquals("sing", imageId)
     }
+
+    @Test
+    fun `a caregiver photo on the appointment wins over the default`() {
+        val custom = "custom:8f14e45f-ceea-467f-a8f5-6a4b3c2d1e00.webp"
+        val imageId = ScreenVisualPolicy.resolve(
+            plan = plan(appointment(imageId = custom)),
+            loadFailed = false,
+            defaultImageId = "sing"
+        )
+
+        assertEquals(custom, imageId)
+    }
+
+    @Test
+    fun `a caregiver photo as the default is kept`() {
+        val custom = "custom:8f14e45f-ceea-467f-a8f5-6a4b3c2d1e00.webp"
+        val imageId = ScreenVisualPolicy.resolve(
+            plan = plan(null, hadAppointmentsToday = false),
+            loadFailed = false,
+            defaultImageId = custom
+        )
+
+        assertEquals(custom, imageId)
+    }
+
+    @Test
+    fun `a malformed custom id falls back to the default`() {
+        val imageId = ScreenVisualPolicy.resolve(
+            plan = plan(appointment(imageId = "custom:../secret.webp")),
+            loadFailed = false,
+            defaultImageId = "reading"
+        )
+
+        assertEquals("reading", imageId)
+    }
 }

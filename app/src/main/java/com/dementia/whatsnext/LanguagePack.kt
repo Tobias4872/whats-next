@@ -345,16 +345,17 @@ object GermanLanguagePack : BaseLanguagePack() {
         else -> "hell"
     }
 
-    override fun buttonImageLabel(id: String?): String = when (id) {
-        "breakfast" -> "Frühstück"
-        "lunch" -> "Mittagessen"
-        "dinner" -> "Abendessen"
-        "cake_and_coffee" -> "Kaffee und Kuchen"
-        "reading" -> "Lesen"
-        "sing" -> "Singen"
-        "footcare" -> "Fußpflege"
-        "hair_dresser" -> "Friseur"
-        "night_calendar" -> "Nachtkalender"
+    override fun buttonImageLabel(id: String?): String = when {
+        PictureId.customFileName(id) != null -> "Eigenes Bild"
+        id == "breakfast" -> "Frühstück"
+        id == "lunch" -> "Mittagessen"
+        id == "dinner" -> "Abendessen"
+        id == "cake_and_coffee" -> "Kaffee und Kuchen"
+        id == "reading" -> "Lesen"
+        id == "sing" -> "Singen"
+        id == "footcare" -> "Fußpflege"
+        id == "hair_dresser" -> "Friseur"
+        id == "night_calendar" -> "Nachtkalender"
         else -> "Kalender"
     }
 
@@ -530,16 +531,17 @@ object EnglishLanguagePack : BaseLanguagePack() {
         else -> "bright"
     }
 
-    override fun buttonImageLabel(id: String?): String = when (id) {
-        "breakfast" -> "Breakfast"
-        "lunch" -> "Lunch"
-        "dinner" -> "Dinner"
-        "cake_and_coffee" -> "Coffee and cake"
-        "reading" -> "Reading"
-        "sing" -> "Singing"
-        "footcare" -> "Foot care"
-        "hair_dresser" -> "Hairdresser"
-        "night_calendar" -> "Night calendar"
+    override fun buttonImageLabel(id: String?): String = when {
+        PictureId.customFileName(id) != null -> "Custom picture"
+        id == "breakfast" -> "Breakfast"
+        id == "lunch" -> "Lunch"
+        id == "dinner" -> "Dinner"
+        id == "cake_and_coffee" -> "Coffee and cake"
+        id == "reading" -> "Reading"
+        id == "sing" -> "Singing"
+        id == "footcare" -> "Foot care"
+        id == "hair_dresser" -> "Hairdresser"
+        id == "night_calendar" -> "Night calendar"
         else -> "Calendar"
     }
 

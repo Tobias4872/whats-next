@@ -2,13 +2,11 @@ package com.dementia.whatsnext
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import java.time.ZonedDateTime
@@ -113,14 +111,15 @@ class ClockView(context: Context) : View(context) {
 
     /**
      * Replaces the square picture. `null` leaves the frame empty; the caller
-     * normally passes a catalog entry. The image may also supply day/night and
-     * pressed frame colours; otherwise the frame is not drawn.
+     * normally passes a resolved catalog or caregiver entry. The image may also
+     * supply day/night and pressed frame colours; otherwise the frame is not
+     * drawn.
      */
     fun setImage(choice: ButtonImageChoice?) {
         if (choice == imageChoice) return
         imageChoice = choice
         val previous = image
-        image = choice?.let { decodeImage(it.resId) }
+        image = PictureBitmaps.decode(getContext(), choice?.source)
         frameDay = choice?.let { getContext().getColor(it.dayFrameRes) } ?: 0
         frameDayPressed = choice?.let { getContext().getColor(it.dayFramePressedRes) } ?: 0
         frameNight = choice?.let { getContext().getColor(it.nightFrameRes) } ?: 0
@@ -128,18 +127,6 @@ class ClockView(context: Context) : View(context) {
         previous?.recycle()
         invalidate()
     }
-
-    private fun decodeImage(resId: Int): Bitmap? =
-        try {
-            BitmapFactory.decodeResource(
-                resources,
-                resId,
-                BitmapFactory.Options().apply { inScaled = false }
-            )
-        } catch (e: Exception) {
-            Log.w("WhatsNext", "could not decode image resource $resId", e)
-            null
-        }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)

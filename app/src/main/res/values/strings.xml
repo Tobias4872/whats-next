@@ -73,6 +73,13 @@
     <string name="selection">Auswahl</string>
     <string name="button_image_title">Standardbild</string>
     <string name="image_save_error">Das Bild konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="pick_image_description">Bild auswählen</string>
+    <string name="image_importing">Bild wird übernommen …</string>
+    <string name="image_import_failed">Das Bild konnte nicht gelesen werden. Bitte ein anderes wählen.</string>
+    <string name="image_too_large">Das Bild ist zu groß. Bitte ein kleineres wählen.</string>
+    <string name="image_picker_missing">Auf diesem Gerät wurde keine Bildauswahl gefunden.</string>
+    <string name="image_kiosk_title">Kiosk aktiv</string>
+    <string name="image_kiosk_message">Bitte zuerst den Kiosk beenden, um ein Bild auszuwählen.</string>
 
     <!-- Display dialog -->
     <string name="night_from">Nachtruhe von</string>

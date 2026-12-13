@@ -11,26 +11,28 @@ object ScreenVisualPolicy {
 
     /**
      * @param defaultImageId the caregiver's default picture; unknown or missing
-     *   ids fall back to [ButtonImageCatalog.DEFAULT_ID].
+     *   ids fall back to [ButtonImageCatalog.DEFAULT_ID]. A `custom:` id is a
+     *   caregiver photo; whether its file exists is checked by
+     *   [PictureResolver], not here.
      * @param loadFailed true when [AppointmentStore.load] returned
      *   `AppointmentLoadResult.Failed`; the screen then keeps the default
      *   picture, because it has no caption to explain the problem.
-     * @return a catalog id, always safe to hand to
-     *   [ButtonImageCatalog.choiceFor].
+     * @return a picture id, safe to hand to [PictureResolver.resolve].
      */
     fun resolve(
         plan: AnnouncementPlan,
         loadFailed: Boolean,
         defaultImageId: String
     ): String {
-        val fallback = ButtonImageCatalog.normalizedId(defaultImageId)
+        val fallback = PictureId.displayableOrNull(defaultImageId)
+            ?: ButtonImageCatalog.DEFAULT_ID
         if (loadFailed) return fallback
 
         if (isEveningWithoutToday(plan)) return ButtonImageCatalog.NIGHT_ID
 
         val planned = plan.appointment ?: return fallback
         return planned.appointment.imageId
-            ?.let { ButtonImageCatalog.choiceFor(it)?.id }
+            ?.let { PictureId.displayableOrNull(it) }
             ?: fallback
     }
 

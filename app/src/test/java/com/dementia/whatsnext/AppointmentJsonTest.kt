@@ -128,6 +128,23 @@ class AppointmentJsonTest {
     }
 
     @Test
+    fun `a caregiver photo id round trips`() {
+        val appointment = Appointment(
+            id = 9L,
+            start = LocalDateTime.of(2026, 12, 3, 14, 0),
+            title = "Hausarzt",
+            durationMinutes = 60,
+            imageId = "custom:8f14e45f-ceea-467f-a8f5-6a4b3c2d1e00.webp"
+        )
+
+        val decoded = AppointmentJson.decode(
+            AppointmentJson.encode(listOf(appointment))
+        )
+
+        assertEquals(listOf(appointment), decoded)
+    }
+
+    @Test
     fun `unknown recurrence is rejected`() {
         val raw = """[{"id":1,"start":"2026-12-03T14:00","title":"Hausarzt","duration":60,"recurrence":"monthly"}]"""
 

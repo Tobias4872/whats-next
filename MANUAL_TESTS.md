@@ -254,7 +254,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
       selected value on the right; tapping each opens the platform picker.
 - [ ] The picture row shows the effective thumbnail; the “Bild” dropdown lists
       “Standardbild” plus the bundled pictures and updates the thumbnail when
-      picked.
+      picked; the add-image icon next to the dropdown picks a device photo (see
+      ADMIN-10).
 - [ ] All duration choices work: 15, 30, 45, 60, 90, 120 minutes.
 - [ ] Create a daily and a weekly series; both save and show the expected
       schedule label.
@@ -320,8 +321,8 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] The “Standardbild” row shows `Kalender`.
 - [ ] Tap the “Standardbild” row; the dialog lists the bundled pictures (“Kalender”,
       “Frühstück”, “Mittagessen”, “Abendessen”, “Kaffee und Kuchen”, “Lesen”,
-      “Singen”, “Fußpflege”, “Friseur”) and shows a preview for the selected
-      picture.
+      “Singen”, “Fußpflege”, “Friseur”), shows a preview for the selected
+      picture, and has the add-image icon next to the dropdown.
 - [ ] Save “Lesen”; return to the clock. With no relevant appointment the
       right-hand square shows the reading picture, with no text under it.
 - [ ] Transparent areas of the image show the page background in both day and
@@ -374,6 +375,33 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
 - [ ] Write a complete sentence without `$when`; the time is omitted as written.
 - [ ] Leave the spoken sentence at the default `$when $title.`; the appointment
       keeps following the global default after a global template change.
+
+### ADMIN-10 — Caregiver photos from the device
+- [ ] In the “Standardbild” dialog, tap the add-image icon next to the dropdown;
+      the system document picker opens (no storage permission prompt).
+- [ ] Pick a portrait photo. The preview shows the centre-cropped square, the
+      dropdown gains “Eigenes Bild”, and saving shows that photo on the clock.
+- [ ] The photo is upright, not sideways; its frame uses the shared slate
+      day/night colours and the pressed frame is visibly lighter.
+- [ ] Replace the default with a bundled picture; the old file is gone:
+      `adb shell ls /data/data/com.dementia.whatsnext/files/pictures` lists only
+      files still referenced by the default or an appointment.
+- [ ] Pick a photo in the appointment editor; “Eigenes Bild” appears in the
+      “Bild” dropdown. The appointment shows it while relevant.
+- [ ] Delete that appointment; its file disappears from `files/pictures`.
+- [ ] Cancel the appointment dialog after picking a photo; the file is collected
+      on the next “Termine” refresh.
+- [ ] Pick a photo that is larger than 40 MB: “Das Bild ist zu groß …”, nothing is
+      saved, the dialog stays open.
+- [ ] Pick a HEIC photo on Android 8.0/8.1 (API 26/27): “Das Bild konnte nicht
+      gelesen werden …”. On Android 9+ the same file imports.
+- [ ] With kiosk active (device owner), tapping the add-image icon shows the
+      “Kiosk aktiv” dialog and does not leave the app.
+- [ ] Tap the picture on the clock: the whole-screen tap target still speaks.
+- [ ] Force-stop and relaunch; the imported default is still shown.
+- [ ] `adb logcat -s WhatsNext` has no decode errors for the imported photo.
+- [ ] Clear app data; the imported photos are gone with the appointments, and the
+      clock falls back to the bundled calendar.
 
 ## 6. Upgrade / data-loss check
 

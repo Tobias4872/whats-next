@@ -5,12 +5,14 @@ import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
@@ -44,6 +46,9 @@ import java.util.Locale
 
 private const val TAG = "WhatsNext"
 
+/** Framework request code for the system image picker; no AndroidX needed. */
+private const val REQUEST_PICTURE = 1001
+
 class AdminActivity : Activity() {
 
     private lateinit var store: AppointmentStore
@@ -70,6 +75,10 @@ class AdminActivity : Activity() {
      */
     private var tts: TtsController? = null
     private var pendingSpeech: String? = null
+
+    /** Callback for the image picker; the dialog it came from owns the rest. */
+    private var pendingPicture: ((String) -> Unit)? = null
+    private var importingPicture = false
 
     private fun recurrenceOptions(): List<Pair<Recurrence, String>> = listOf(
         Recurrence.ONCE to getString(R.string.recurrence_once),
@@ -108,6 +117,7 @@ class AdminActivity : Activity() {
 
     override fun onDestroy() {
         pendingSpeech = null
+        pendingPicture = null
         tts?.shutdown()
         tts = null
         super.onDestroy()
@@ -122,6 +132,101 @@ class AdminActivity : Activity() {
         } else {
             finish()
         }
+    }
+
+    /**
+     * Opens the system document picker for a local image. The choice is copied
+     * into the app's private storage, so no persistable URI permission is
+     * needed and a moved or deleted source file cannot blank the patient screen.
+     *
+     * Lock-task kiosk blocks other packages: the picker cannot be launched
+     * there, and silently doing nothing would look like a broken dialog.
+     */
+    private fun pickPicture(onPicked: (String) -> Unit) {
+        if (AndroidKioskPolicy(this).isInLockTask()) {
+            DividerAlertDialogBuilder(this)
+                .setTitle(R.string.image_kiosk_title)
+                .setMessage(R.string.image_kiosk_message)
+                .setPositiveButton(R.string.close, null)
+                .show()
+            return
+        }
+        if (importingPicture) return
+        pendingPicture = onPicked
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PICTURE)
+        } catch (e: Exception) {
+            pendingPicture = null
+            Log.e(TAG, "no image picker available", e)
+            toast(getString(R.string.image_picker_missing))
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PICTURE) return
+        val onPicked = pendingPicture ?: return
+        pendingPicture = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) return
+        importPicture(uri, onPicked)
+    }
+
+    /**
+     * Normalising a photo out of the main thread keeps the dialog responsive on
+     * an old tablet. A result that arrives after the activity is gone is simply
+     * dropped; the file is then unreferenced and collected on the next refresh.
+     */
+    private fun importPicture(uri: Uri, onPicked: (String) -> Unit) {
+        importingPicture = true
+        toast(getString(R.string.image_importing))
+        val appContext = applicationContext
+        Thread {
+            val result = try {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    CustomPictureStore.import(appContext, input)
+                } ?: PictureImportResult.Unreadable
+            } catch (e: Exception) {
+                Log.e(TAG, "could not read the picked image", e)
+                PictureImportResult.Unreadable
+            }
+            runOnUiThread {
+                importingPicture = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                when (result) {
+                    is PictureImportResult.Success -> onPicked(result.id)
+                    PictureImportResult.TooLarge -> toast(getString(R.string.image_too_large))
+                    PictureImportResult.Unreadable ->
+                        toast(getString(R.string.image_import_failed))
+                    PictureImportResult.WriteFailed ->
+                        toast(getString(R.string.image_save_error))
+                }
+            }
+        }.start()
+    }
+
+    /**
+     * Collects photos that neither an appointment nor the default setting
+     * references. Called after every successful write and on the list refresh;
+     * an unreadable appointment list deletes nothing.
+     */
+    private fun cleanupPictures() {
+        cleanupPictures(store.load())
+    }
+
+    private fun cleanupPictures(result: AppointmentLoadResult) {
+        val appointments = when (result) {
+            is AppointmentLoadResult.Success -> result.appointments
+            AppointmentLoadResult.Empty -> emptyList()
+            is AppointmentLoadResult.Failed -> null
+        }
+        CustomPictureStore.deleteUnreferenced(this, appointments, ButtonImageStore.read(this))
     }
 
     /**
@@ -811,30 +916,6 @@ class AdminActivity : Activity() {
             setOnClickListener { onClick() }
         }
 
-    /** Secondary action: outlined like the back control, but without an arrow. */
-    private fun outlineButton(label: String, onClick: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            isAllCaps = false
-            textSize = 18f
-            setTextColor(getColor(R.color.accent))
-            backgroundTintList = null
-            setBackgroundResource(R.drawable.back_button_background)
-            minHeight = dimen(R.dimen.action_button_height)
-            stateListAnimator = null
-            setPadding(
-                dimen(R.dimen.space_m),
-                dimen(R.dimen.space_s),
-                dimen(R.dimen.space_m),
-                dimen(R.dimen.space_s)
-            )
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dimen(R.dimen.space_s) }
-            setOnClickListener { onClick() }
-        }
-
     private fun actionButtonBackground(
         normal: Int = getColor(R.color.accent),
         pressed: Int = getColor(R.color.accent_pressed)
@@ -1088,16 +1169,15 @@ class AdminActivity : Activity() {
     }
 
     /**
-     * Selects the default picture. The image itself is never copied or
-     * processed here; it is a fixed drawable resource.
+     * Selects the default picture: a bundled picture or a caregiver's own
+     * photo. The preview decodes the same source the patient screen draws, so
+     * the centre crop is visible before saving.
      */
     private fun showButtonImageDialog() {
-        val stored = ButtonImageStore.read(this)
-        val choices = ButtonImageCatalog.choices
-        val ids = choices.map { it.id }
-        val labels = choices.map { pack.buttonImageLabel(it.id) }
-        val resIds = choices.map { it.resId }
-        val selectedIndex = ids.indexOf(stored).coerceAtLeast(0)
+        val storedId = ButtonImageStore.read(this)
+        var customId: String? = PictureResolver.resolve(this, storedId)?.id
+            ?.takeIf { PictureId.customFileName(it) != null }
+        val bundledIds = ButtonImageCatalog.choices.map { it.id }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1126,24 +1206,48 @@ class AdminActivity : Activity() {
             textSize = 18f
             setPadding(0, dp(8), 0, dp(4))
         })
-        val imageSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@AdminActivity,
+
+        val imageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        content.addView(imageRow)
+
+        val imageSpinner = Spinner(this)
+        imageRow.addView(
+            imageSpinner,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+
+        var ids: List<String> = emptyList()
+        var rebuilding = false
+
+        fun renderPreview() {
+            val id = ids.getOrNull(imageSpinner.selectedItemPosition) ?: return
+            preview.setImageBitmap(null)
+            PictureBitmaps.decode(this, PictureResolver.resolve(this, id)?.source)
+                ?.let(preview::setImageBitmap)
+            previewLabel.text = ButtonImageCatalog.labelFor(id, pack)
+        }
+
+        fun renderSpinner() {
+            ids = bundledIds + listOfNotNull(customId)
+            rebuilding = true
+            imageSpinner.adapter = ArrayAdapter(
+                this,
                 android.R.layout.simple_spinner_item,
-                labels
+                ids.map { ButtonImageCatalog.labelFor(it, pack) }
             ).apply {
                 setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
-            setSelection(selectedIndex)
+            val selected = ids.indexOf(customId)
+                .takeIf { it >= 0 }
+                ?: ids.indexOf(storedId).coerceAtLeast(0)
+            imageSpinner.setSelection(selected)
+            rebuilding = false
+            renderPreview()
         }
-        content.addView(imageSpinner)
 
-        fun renderPreview() {
-            val index = imageSpinner.selectedItemPosition
-            preview.visibility = View.VISIBLE
-            preview.setImageResource(resIds[index])
-            previewLabel.text = labels[index]
-        }
         imageSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(
                 parent: AdapterView<*>?,
@@ -1151,12 +1255,26 @@ class AdminActivity : Activity() {
                 position: Int,
                 id: Long
             ) {
+                if (rebuilding) return
                 renderPreview()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
-        renderPreview()
+        renderSpinner()
+
+        imageRow.addView(
+            iconAction(
+                icon = R.drawable.ic_add_photo,
+                tint = getColor(R.color.accent),
+                description = getString(R.string.pick_image_description)
+            ) {
+                pickPicture { pickedId ->
+                    customId = pickedId
+                    renderSpinner()
+                }
+            }
+        )
 
         val dialog = DividerAlertDialogBuilder(this)
             .setTitle(R.string.button_image_title)
@@ -1167,8 +1285,10 @@ class AdminActivity : Activity() {
 
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val imageId = ids[imageSpinner.selectedItemPosition]
-                if (ButtonImageStore.write(this, imageId)) {
+                val chosen = ids.getOrNull(imageSpinner.selectedItemPosition)
+                    ?: ButtonImageCatalog.DEFAULT_ID
+                if (ButtonImageStore.write(this, chosen)) {
+                    cleanupPictures()
                     renderButtonImageSummary()
                     dialog.dismiss()
                 } else {
@@ -1547,6 +1667,7 @@ class AdminActivity : Activity() {
     private fun refresh() {
         list.removeAllViews()
         val result = store.load()
+        cleanupPictures(result)
         val state = AdminScreenState.from(result)
         newAppointmentButton.isEnabled = state.canAdd
         renderAppointmentSummary(result)
@@ -1950,13 +2071,17 @@ class AdminActivity : Activity() {
         layout.addView(spokenRow)
 
         addLabel(R.string.appointment_image)
-        var imageId: String? = existing?.imageId
-            ?.let { id -> ButtonImageCatalog.choices.firstOrNull { it.id == id }?.id }
-        val standardImage = ButtonImageCatalog.choiceFor(ButtonImageStore.read(this))
+        val defaultImageId = ButtonImageStore.read(this)
+        val defaultChoice = PictureResolver.resolve(this, defaultImageId)
             ?: ButtonImageCatalog.choiceFor(ButtonImageCatalog.DEFAULT_ID)
-        val imageIds = listOf<String?>(null) + ButtonImageCatalog.choices.map { it.id }
-        val imageLabels = listOf(getString(R.string.appointment_image_standard)) +
-            ButtonImageCatalog.choices.map { pack.buttonImageLabel(it.id) }
+        var imageId: String? = existing?.imageId
+            ?.let { PictureResolver.resolve(this, it)?.id }
+        val bundledImageIds = ButtonImageCatalog.choices.map { it.id }
+        var imageIds: List<String?> = listOf(null) + bundledImageIds
+        var imageLabels: List<String> = listOf(getString(R.string.appointment_image_standard)) +
+            bundledImageIds.map { pack.buttonImageLabel(it) }
+        var rebuildingImage = false
+
         val imageRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1967,20 +2092,35 @@ class AdminActivity : Activity() {
                 rightMargin = dp(16)
             }
         }
-        val imageSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@AdminActivity,
+        val imageSpinner = Spinner(this)
+
+        fun renderAppointmentImage() {
+            val choice = PictureResolver.resolve(this, imageId) ?: defaultChoice
+            imageThumb.setImageBitmap(null)
+            PictureBitmaps.decode(this, choice?.source)?.let(imageThumb::setImageBitmap)
+        }
+
+        fun rebuildImageSpinner() {
+            // A custom photo and an id that is not in the bundled list (older
+            // data) get one extra entry; a bundled choice must not appear twice.
+            val extra = imageId?.takeIf { it !in bundledImageIds }
+            imageIds = listOf(null) + bundledImageIds + listOfNotNull(extra)
+            imageLabels = listOf(getString(R.string.appointment_image_standard)) +
+                bundledImageIds.map { pack.buttonImageLabel(it) } +
+                listOfNotNull(extra?.let { pack.buttonImageLabel(it) })
+            rebuildingImage = true
+            imageSpinner.adapter = ArrayAdapter(
+                this,
                 android.R.layout.simple_spinner_item,
                 imageLabels
             ).apply {
                 setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
-            setSelection(imageIds.indexOf(imageId).coerceAtLeast(0))
+            imageSpinner.setSelection(imageIds.indexOf(imageId).coerceAtLeast(0))
+            rebuildingImage = false
+            renderAppointmentImage()
         }
-        fun renderAppointmentImage() {
-            val choice = ButtonImageCatalog.choiceFor(imageId) ?: standardImage
-            imageThumb.setImageResource(choice?.resId ?: R.drawable.calendar)
-        }
+
         imageSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(
                 parent: AdapterView<*>?,
@@ -1988,17 +2128,31 @@ class AdminActivity : Activity() {
                 position: Int,
                 id: Long
             ) {
-                imageId = imageIds[position]
+                if (rebuildingImage) return
+                imageId = imageIds.getOrNull(position)
                 renderAppointmentImage()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
-        renderAppointmentImage()
+        rebuildImageSpinner()
+
         imageRow.addView(imageThumb)
         imageRow.addView(
             imageSpinner,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        imageRow.addView(
+            iconAction(
+                icon = R.drawable.ic_add_photo,
+                tint = getColor(R.color.accent),
+                description = getString(R.string.pick_image_description)
+            ) {
+                pickPicture { pickedId ->
+                    imageId = pickedId
+                    rebuildImageSpinner()
+                }
+            }
         )
         layout.addView(imageRow)
 

@@ -73,6 +73,13 @@
     <string name="selection">Selection</string>
     <string name="button_image_title">Default image</string>
     <string name="image_save_error">The image could not be saved. Please try again.</string>
+    <string name="pick_image_description">Choose image</string>
+    <string name="image_importing">Importing image …</string>
+    <string name="image_import_failed">The image could not be read. Please choose another one.</string>
+    <string name="image_too_large">The image is too large. Please choose a smaller one.</string>
+    <string name="image_picker_missing">No image picker was found on this device.</string>
+    <string name="image_kiosk_title">Kiosk active</string>
+    <string name="image_kiosk_message">Please end kiosk mode first to choose an image.</string>
 
     <!-- Display dialog -->
     <string name="night_from">Night mode from</string>

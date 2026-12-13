@@ -129,10 +129,16 @@ adb shell dpm set-device-owner com.dementia.whatsnext/.AdminReceiver
   in code.
 - `ClockView`: Canvas drawing of date/time/period and the square picture; text
   lives in `ClockText`, layout math in `ClockGeometry`; the picture is a bundled
-  asset chosen per appointment or as a default.
-- `ButtonImageCatalog` + `ButtonImageStore`: fixed bundled pictures and the
-  persisted default; every id resolves to an entry, unknown ids fall back to
-  `calendar`.
+  asset or a caregiver's imported photo, chosen per appointment or as a default.
+- `ButtonImageCatalog` + `ButtonImageStore`: bundled pictures, the shared frame
+  set for imported photos, and the persisted default; every bundled id resolves
+  to an entry, and a `custom:<file>` id is validated by `PictureId`.
+- `PictureId` + `PictureResolver`: picture identity (`custom:<file name>`) and
+  the only place that checks whether an imported file exists; the resolver's
+  fallback chain is appointment → caregiver default → bundled `calendar`.
+- `PictureImporter` + `CustomPictureStore` + `PictureBitmaps`: import
+  normalisation (EXIF-upright, square centre crop, `MAX_SIDE` bound, WebP),
+  private storage and orphan cleanup, and bounded decoding for the view.
 - `ScreenVisualPolicy`: pure decision which picture the patient screen shows,
   built from the same `AnnouncementPlanner` plan as the speech.
 - `TouchGesture`: pure tap policy; `TouchGestureTest` guards it.
@@ -338,13 +344,28 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   pane width, so it does not hug the right edge; the picture shrinks slightly
   and stays centred. Do not centre them against the full screen height; a
   multi-line announcement must not cover either one.
-- **Pictures are fixed offline assets.** Put them in `res/drawable-nodpi/`,
-  keep them square, and list them in `ButtonImageCatalog` with day/night and
-  pressed frame colours. `calendar` is the bundled default. The picture is never
-  clipped to a circle: it is drawn as a square with a frame, and the screen
-  shows no text under it. Transparent areas show the page background. Keep the
-  press animation, full-screen tap target, and accessibility description. Keep
-  colours in `colors.xml` and preserve the contrast floors.
+- **Pictures are bundled offline assets plus caregiver imports.** Bundled
+  pictures live in `res/drawable-nodpi/`, stay square, and are listed in
+  `ButtonImageCatalog` with day/night and pressed frame colours. `calendar` is
+  the bundled default. The caregiver may also import a photo from the device for
+  the default picture or for one appointment: the system document picker
+  (`ACTION_OPEN_DOCUMENT`, no persistable permission, no `INTERNET`) returns a
+  file that is copied into `filesDir/pictures/<uuid>.webp` at pick time, never
+  linked. An import is normalised first — EXIF-upright, centre-cropped square,
+  scaled to `PictureBitmaps.MAX_SIDE`, re-encoded as WebP — so the view never
+  decodes full-resolution camera output. Only the file name is stored, as a
+  `custom:<name>` id; `PictureId` validates it and must reject anything that
+  could leave that directory. A missing or invalid file falls back to the
+  caregiver default and then to `calendar`. Unreferenced photos are collected on
+  the caregiver list refresh and after a successful write, never while the
+  appointment list is unreadable. Imported photos share the
+  `custom_picture_frame_*` colours; never derive frame colours from the photo.
+  Kiosk lock task blocks the picker, so the caregiver screen refuses with a
+  message instead of launching it. The picture is never clipped to a circle: it
+  is drawn as a square with a frame, and the screen shows no text under it.
+  Transparent areas show the page background. Keep the press animation,
+  full-screen tap target, and accessibility description. Keep colours in
+  `colors.xml` and preserve the contrast floors.
 - **The picture follows the announcement plan.** `ScreenVisualPolicy` uses the
   same `AnnouncementPlanner` plan as the speech: an upcoming appointment shows
   its own picture (or the default picture when it has none); no relevant
@@ -400,9 +421,9 @@ Robolectric as part of `./gradlew test`; no emulator is involved.
   `ScreenVisualPolicyTest`. Update them when wording or defaults change.
 - **No backup of local data.** Keep `android:allowBackup="false"`; the
   `sharedpref/whatsnext.xml` file (appointments, display, speech, spoken
-  templates, language choice, picture settings, and kiosk flag) is excluded
-  from cloud backup and device transfer. Update both XML rule files if prefs
-  change.
+  templates, language choice, picture settings, and kiosk flag) and the
+  caregiver's imported photos in `filesDir/pictures` are excluded from cloud
+  backup and device transfer. Update both XML rule files if prefs change.
 - **Kiosk exit is durable.** "Kiosk beenden" persists `kiosk_disabled` first and
   refuses to change the live kiosk state if that write fails; then it clears the
   persistent HOME role and removes lock-task packages. `MainActivity` and

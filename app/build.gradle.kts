@@ -136,6 +136,8 @@ val testCoverage by tasks.registering(JacocoReport::class) {
                 "com/dementia/whatsnext/BootPolicy*.class",
                 "com/dementia/whatsnext/ButtonImageCatalog*.class",
                 "com/dementia/whatsnext/ButtonImageChoice*.class",
+                "com/dementia/whatsnext/PictureId*.class",
+                "com/dementia/whatsnext/PictureSource*.class",
                 "com/dementia/whatsnext/ClockGeometry*.class",
                 "com/dementia/whatsnext/ClockLayout*.class",
                 "com/dementia/whatsnext/ClockText*.class",

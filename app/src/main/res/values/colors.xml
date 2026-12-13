@@ -80,4 +80,13 @@
     <color name="night_calendar_frame_day_pressed">#5E74A8</color>
     <color name="night_calendar_frame_night">#C9A96B</color>
     <color name="night_calendar_frame_night_pressed">#F0D6A0</color>
+
+    <!--
+        Caregiver photos share one frame set. The frame is the app's signpost,
+        not part of the artwork, so its colours cannot come from the photo.
+    -->
+    <color name="custom_picture_frame_day">#4A5568</color>
+    <color name="custom_picture_frame_day_pressed">#6E7C91</color>
+    <color name="custom_picture_frame_night">#A8B6C8</color>
+    <color name="custom_picture_frame_night_pressed">#D0DAE6</color>
 </resources>

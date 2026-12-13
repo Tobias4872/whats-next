@@ -4,14 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class ButtonImageCatalogTest {
 
     @Test
     fun `calendar is the default and unknown ids fall back to it`() {
         assertEquals("calendar", ButtonImageCatalog.DEFAULT_ID)
-        assertEquals("calendar", ButtonImageCatalog.normalizedId(null))
-        assertEquals("calendar", ButtonImageCatalog.normalizedId("missing"))
+        assertEquals("calendar", PictureId.displayableOrNull(null) ?: ButtonImageCatalog.DEFAULT_ID)
+        assertEquals(
+            "calendar",
+            PictureId.displayableOrNull("missing") ?: ButtonImageCatalog.DEFAULT_ID
+        )
         assertEquals("Kalender", ButtonImageCatalog.labelFor(null))
         assertEquals("Kalender", ButtonImageCatalog.labelFor("missing"))
     }
@@ -21,7 +25,7 @@ class ButtonImageCatalogTest {
         val choice = ButtonImageCatalog.choiceFor(ButtonImageCatalog.DEFAULT_ID)
 
         assertNotNull(choice)
-        assertEquals("calendar", ButtonImageCatalog.normalizedId("calendar"))
+        assertEquals("calendar", PictureId.displayableOrNull("calendar"))
         assertEquals("Kalender", ButtonImageCatalog.labelFor("calendar"))
         assertEquals("Calendar", ButtonImageCatalog.labelFor("calendar", EnglishLanguagePack))
     }
@@ -54,12 +58,34 @@ class ButtonImageCatalogTest {
         assertTrue(ButtonImageCatalog.choices.isNotEmpty())
         ButtonImageCatalog.choices.forEach { choice ->
             assertTrue("id must not be blank", choice.id.isNotBlank())
-            assertTrue("picture for ${choice.id}", choice.resId != 0)
+            val source = choice.source
+            assertTrue(
+                "picture for ${choice.id}",
+                source is PictureSource.Bundled && source.resId != 0
+            )
             assertTrue("day frame for ${choice.id}", choice.dayFrameRes != 0)
             assertTrue("day pressed frame for ${choice.id}", choice.dayFramePressedRes != 0)
             assertTrue("night frame for ${choice.id}", choice.nightFrameRes != 0)
             assertTrue("night pressed frame for ${choice.id}", choice.nightFramePressedRes != 0)
         }
+    }
+
+    @Test
+    fun `a caregiver photo uses one shared frame set and its own label`() {
+        val file = File("8f14e45f-ceea-467f-a8f5-6a4b3c2d1e00.webp")
+        val choice = ButtonImageCatalog.customChoice(file)
+
+        assertEquals("custom:${file.name}", choice.id)
+        assertEquals(file, (choice.source as PictureSource.CachedFile).file)
+        assertEquals(R.color.custom_picture_frame_day, choice.dayFrameRes)
+        assertEquals(R.color.custom_picture_frame_day_pressed, choice.dayFramePressedRes)
+        assertEquals(R.color.custom_picture_frame_night, choice.nightFrameRes)
+        assertEquals(R.color.custom_picture_frame_night_pressed, choice.nightFramePressedRes)
+        assertEquals("Eigenes Bild", ButtonImageCatalog.labelFor(choice.id))
+        assertEquals(
+            "Custom picture",
+            ButtonImageCatalog.labelFor(choice.id, EnglishLanguagePack)
+        )
     }
 
     @Test
@@ -82,7 +108,7 @@ class ButtonImageCatalogTest {
     fun `the night picture keeps its id and labels`() {
         assertEquals(
             "night_calendar",
-            ButtonImageCatalog.normalizedId(ButtonImageCatalog.NIGHT_ID)
+            PictureId.displayableOrNull(ButtonImageCatalog.NIGHT_ID)
         )
         assertEquals(
             "Nachtkalender",

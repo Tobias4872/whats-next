@@ -50,7 +50,11 @@ class MainActivity : Activity() {
     private var appointments: List<Appointment> = emptyList()
     private var appointmentsUnreadable = false
     private var defaultImageId: String = ButtonImageCatalog.DEFAULT_ID
+
+    /** The last resolved picture, and the inputs that resolution depended on. */
     private var shownImageId: String? = null
+    private var shownPlanImageId: String? = null
+    private var shownDefaultImageId: String? = null
 
     /**
      * Internal seams for LanguagePickerUiTest: the templates and TTS locale the
@@ -471,8 +475,11 @@ class MainActivity : Activity() {
 
     /**
      * Chooses the picture for the current moment. It shares
-     * [AnnouncementPlanner] with the spoken paragraph, and it only touches the
-     * view when the decision changes, so the bitmap is not decoded every second.
+     * [AnnouncementPlanner] with the spoken paragraph. Resolution happens only
+     * when the plan or the default changes, so the file system is not checked
+     * every second, and the view is touched only when the resolved picture
+     * changes. Comparing the resolved id means a photo that is missing and fell
+     * back to the default is re-checked when the default changes.
      */
     private fun updateVisual(now: ZonedDateTime) {
         val occurrences = AppointmentSchedule.occurrences(
@@ -485,9 +492,14 @@ class MainActivity : Activity() {
             loadFailed = appointmentsUnreadable,
             defaultImageId = defaultImageId
         )
-        if (next == shownImageId) return
-        shownImageId = next
-        clockView.setImage(ButtonImageCatalog.choiceFor(next))
+        if (next == shownPlanImageId && defaultImageId == shownDefaultImageId) return
+        shownPlanImageId = next
+        shownDefaultImageId = defaultImageId
+
+        val picture = PictureResolver.resolveWithFallback(this, next, defaultImageId)
+        if (picture.id == shownImageId) return
+        shownImageId = picture.id
+        clockView.setImage(picture)
     }
 
     private fun enableKioskIfDeviceOwner() {
